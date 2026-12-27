@@ -40,7 +40,8 @@
 
         <activity
             android:name=".PlayerActivity"
-            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize"
+            android:supportsPictureInPicture="true"
             android:exported="false" />
         <activity
             android:name=".VlcPlayerActivity"

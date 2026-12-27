@@ -26,6 +26,7 @@ import com.livetv.app.data.EpgStore;
 import com.livetv.app.data.Favorites;
 import com.livetv.app.data.PlaylistStore;
 import com.livetv.app.data.Prefs;
+import com.livetv.app.data.RecentChannels;
 import com.livetv.app.model.Channel;
 import com.livetv.app.model.PlaylistSource;
 import com.livetv.app.ui.ChannelAdapter;
@@ -42,6 +43,8 @@ public class MainActivity extends Activity {
     private TextView statusText;
     private TextView emptyText;
     private Button btnLastChannel;
+    private View recentSection;
+    private LinearLayout recentChannelsRow;
     private Spinner playlistFilter;
     private View channelPreviewPanel;
     private ImageView previewLogo;
@@ -83,6 +86,8 @@ public class MainActivity extends Activity {
         statusText = findViewById(R.id.statusText);
         emptyText = findViewById(R.id.emptyText);
         playlistFilter = findViewById(R.id.playlistFilter);
+        recentSection = findViewById(R.id.recentSection);
+        recentChannelsRow = findViewById(R.id.recentChannelsRow);
         channelPreviewPanel = findViewById(R.id.channelPreviewPanel);
         previewLogo = findViewById(R.id.previewLogo);
         previewChannelName = findViewById(R.id.previewChannelName);
@@ -128,6 +133,7 @@ public class MainActivity extends Activity {
         btnLastChannel = findViewById(R.id.btnLastChannel);
         Button btnRefresh = findViewById(R.id.btnRefresh);
         Button btnManagePlaylists = findViewById(R.id.btnManagePlaylists);
+        TextView btnClearRecent = findViewById(R.id.btnClearRecent);
         if (btnSearch != null) btnSearch.setOnClickListener(v -> startActivity(new Intent(this, SearchActivity.class)));
         if (btnGuide != null) btnGuide.setOnClickListener(v -> startActivity(new Intent(this, GuideActivity.class)));
         if (btnSettings != null) btnSettings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
@@ -135,6 +141,10 @@ public class MainActivity extends Activity {
         if (btnRefresh != null) btnRefresh.setOnClickListener(v -> forceRefreshPlaylist());
         if (btnManagePlaylists != null) btnManagePlaylists.setOnClickListener(v ->
                 startActivity(new Intent(this, PlaylistsActivity.class)));
+        if (btnClearRecent != null) btnClearRecent.setOnClickListener(v -> {
+            RecentChannels.clear(this);
+            renderRecentChannels();
+        });
 
         Button navLive = findViewById(R.id.navLive);
         Button navFavorites = findViewById(R.id.navFavorites);
@@ -346,6 +356,7 @@ public class MainActivity extends Activity {
         channelAdapter.notifyDataSetChanged();
         if (channelGrid != null) channelGrid.setSelection(0);
         updateChannelPreview(filteredChannels.isEmpty() ? -1 : 0);
+        renderRecentChannels();
         updateNavigationSelection();
         emptyText.setVisibility(filteredChannels.isEmpty() ? View.VISIBLE : View.GONE);
         updateStatus();
@@ -434,6 +445,96 @@ public class MainActivity extends Activity {
         boolean favorite = Favorites.isFavorite(this, channel);
         btnPreviewFavorite.setText(favorite ? "★" : "☆");
         btnPreviewFavorite.setTextColor(favorite ? getColor(R.color.accent) : 0xFFF5F6F8);
+    }
+
+    private void renderRecentChannels() {
+        if (recentSection == null || recentChannelsRow == null) return;
+        recentChannelsRow.removeAllViews();
+        List<Channel> recent = RecentChannels.resolve(this, allChannels);
+        recentSection.setVisibility(recent.isEmpty() ? View.GONE : View.VISIBLE);
+        if (recent.isEmpty()) return;
+        boolean tv = "tv".equals(Prefs.getDeviceMode(this));
+        for (Channel channel : recent) {
+            LinearLayout card = new LinearLayout(this);
+            card.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            card.setOrientation(LinearLayout.HORIZONTAL);
+            card.setPadding(dp(9), dp(6), dp(11), dp(6));
+            card.setBackgroundResource(R.drawable.bg_card);
+            card.setClickable(true);
+            card.setFocusable(true);
+            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                    dp(tv ? 224 : 184), LinearLayout.LayoutParams.MATCH_PARENT);
+            cardParams.setMarginEnd(dp(7));
+            card.setLayoutParams(cardParams);
+
+            ImageView logo = new ImageView(this);
+            logo.setLayoutParams(new LinearLayout.LayoutParams(dp(46), dp(46)));
+            logo.setBackgroundResource(R.color.panel_raised);
+            logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            logo.setContentDescription(channel.name + " logo");
+            LogoLoader.getInstance().load(channel.logo, logo);
+            card.addView(logo);
+
+            LinearLayout labels = new LinearLayout(this);
+            labels.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            labels.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams labelsParams = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            labelsParams.setMarginStart(dp(9));
+            card.addView(labels, labelsParams);
+
+            TextView title = new TextView(this);
+            title.setText(channel.name);
+            title.setTextColor(getColor(R.color.focus_text));
+            title.setTextSize(14);
+            title.setTypeface(null, android.graphics.Typeface.BOLD);
+            title.setMaxLines(1);
+            title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            labels.addView(title);
+
+            TextView source = new TextView(this);
+            String subtitle = channel.group == null || channel.group.isEmpty()
+                    ? channel.sourceName : channel.group;
+            source.setText(subtitle == null || subtitle.isEmpty() ? "Live channel" : subtitle);
+            source.setTextColor(getColor(R.color.focus_muted_text));
+            source.setTextSize(11);
+            source.setMaxLines(1);
+            source.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            labels.addView(source);
+
+            card.setOnFocusChangeListener((v, focused) -> {
+                title.setTextColor(focused ? 0xFF101319 : 0xFFF5F6F8);
+                source.setTextColor(focused ? 0xFF3B4654 : 0xFFA3A9B4);
+            });
+
+            card.setOnClickListener(v -> playRecent(channel));
+            card.setOnLongClickListener(v -> {
+                RecentChannels.remove(this, channel);
+                renderRecentChannels();
+                Toast.makeText(this, "Removed from watch history", Toast.LENGTH_SHORT).show();
+                return true;
+            });
+            recentChannelsRow.addView(card);
+        }
+    }
+
+    private void playRecent(Channel channel) {
+        int index = 0;
+        boolean found = false;
+        for (Channel candidate : allChannels) {
+            if (!channel.sourceId.isEmpty() && !channel.sourceId.equals(candidate.sourceId)) continue;
+            if (candidate.url.equals(channel.url)) { found = true; break; }
+            index++;
+        }
+        if (!found) {
+            Toast.makeText(this, "This channel is no longer in the playlist", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent intent = new Intent(this, PlayerActivity.class);
+        intent.putExtra(PlayerActivity.EXTRA_MODE, ChannelFilter.MODE_ALL);
+        intent.putExtra(PlayerActivity.EXTRA_INDEX, index);
+        intent.putExtra(PlayerActivity.EXTRA_SOURCE_ID, channel.sourceId);
+        startActivity(intent);
     }
 
     private void updateStatus() {

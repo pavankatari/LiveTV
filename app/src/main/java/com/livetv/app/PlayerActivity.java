@@ -2,8 +2,10 @@ package com.livetv.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.PictureInPictureParams;
 import android.content.ActivityNotFoundException;
 import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.content.Intent;
 import android.net.Uri;
 import android.net.wifi.WifiManager;
@@ -16,6 +18,7 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.util.Rational;
 import android.widget.Button;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
@@ -46,6 +49,7 @@ import com.livetv.app.data.EpgStore;
 import com.livetv.app.data.Favorites;
 import com.livetv.app.data.PlaylistStore;
 import com.livetv.app.data.Prefs;
+import com.livetv.app.data.RecentChannels;
 import com.livetv.app.model.Channel;
 import com.livetv.app.playback.MediaSourceFactory;
 import com.livetv.app.playback.StreamRequestFactory;
@@ -294,6 +298,7 @@ public class PlayerActivity extends Activity {
     private final MediaPlayer.EventListener vlcEventListener = event -> {
         int type = event.type;
         if (type == MediaPlayer.Event.Playing) {
+            recordCurrentChannel();
             cancelLoadWatchdog();
             playbackStatusText.setText("LIVE · PLAYING");
             bufferingProgress.setVisibility(View.GONE);
@@ -484,6 +489,7 @@ public class PlayerActivity extends Activity {
             @Override
             public void onRenderedFirstFrame() {
                 hasRenderedFirstFrame = true;
+                recordCurrentChannel();
                 handler.removeCallbacks(firstFrameWatchdogRunnable);
                 if (player != null && player.getPlaybackState() == Player.STATE_READY) {
                     playbackStatusText.setText(player.isPlaying()
@@ -601,7 +607,8 @@ public class PlayerActivity extends Activity {
                 : "Sleep timer";
         String[] options = {"Channel guide", "Audio track", "Video track", "Subtitles", "Video quality", "Aspect ratio",
                 "Playback speed",
-                statsVisible ? "Hide playback stats" : "Show playback stats", timer};
+                statsVisible ? "Hide playback stats" : "Show playback stats", timer,
+                "Picture in picture"};
         new AlertDialog.Builder(this)
                 .setTitle("Player options")
                 .setItems(options, (dialog, which) -> {
@@ -613,8 +620,33 @@ public class PlayerActivity extends Activity {
                     else if (which == 5) showAspectRatioPicker();
                     else if (which == 6) showPlaybackSpeedPicker();
                     else if (which == 7) setStatsVisible(!statsVisible);
-                    else showSleepTimerPicker();
+                    else if (which == 8) showSleepTimerPicker();
+                    else enterPictureInPicture();
                 }).show();
+    }
+
+    private void enterPictureInPicture() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            Toast.makeText(this, "Picture in picture needs Android 8 or later", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            PictureInPictureParams params = new PictureInPictureParams.Builder()
+                    .setAspectRatio(new Rational(16, 9)).build();
+            enterPictureInPictureMode(params);
+        } catch (RuntimeException error) {
+            Toast.makeText(this, "Picture in picture is unavailable on this device", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean inPip, Configuration newConfig) {
+        super.onPictureInPictureModeChanged(inPip, newConfig);
+        if (topInfo != null) topInfo.setVisibility(inPip ? View.GONE : View.VISIBLE);
+        if (bottomInfo != null) bottomInfo.setVisibility(inPip ? View.GONE : View.VISIBLE);
+        View touchLayer = findViewById(R.id.touchLayer);
+        if (touchLayer != null) touchLayer.setVisibility(inPip ? View.GONE : View.VISIBLE);
+        if (!inPip) scheduleHideOverlay();
     }
 
     private void showChannelGuide() {
@@ -1321,6 +1353,12 @@ public class PlayerActivity extends Activity {
                 + "\nTransport: Media3 HTTP"
                 + "\nUser-Agent source: " + userAgentSource(channel));
         startCurrentSource();
+    }
+
+    private void recordCurrentChannel() {
+        if (index >= 0 && index < playlist.size()) {
+            RecentChannels.record(this, playlist.get(index));
+        }
     }
 
     private String userAgentSource(Channel channel) {
