@@ -16,6 +16,9 @@ public final class Prefs {
     private static final String KEY_TUNNELING = "tunneling";
     private static final String KEY_LAST_URL = "last_channel_url";
     private static final String KEY_LAST_NAME = "last_channel_name";
+    private static final String KEY_LAST_SOURCE = "last_channel_source";
+    private static final String KEY_VIDEO_QUALITY = "video_quality_cap";
+    private static final String KEY_ASPECT_RATIO = "aspect_ratio";
 
     private Prefs() {}
 
@@ -107,11 +110,46 @@ public final class Prefs {
         prefs(context).edit().putBoolean(KEY_TUNNELING, enabled).apply();
     }
 
+    public static String getVideoQuality(Context context) {
+        String value = prefs(context).getString(KEY_VIDEO_QUALITY, "auto");
+        return value == null || value.isEmpty() ? "auto" : value;
+    }
+
+    public static void setVideoQuality(Context context, String value) {
+        prefs(context).edit().putString(KEY_VIDEO_QUALITY,
+                value == null || value.isEmpty() ? "auto" : value).apply();
+    }
+
+    public static String getAspectRatio(Context context) {
+        String value = prefs(context).getString(KEY_ASPECT_RATIO, "fit");
+        return value == null || value.isEmpty() ? "fit" : value;
+    }
+
+    public static void setAspectRatio(Context context, String value) {
+        prefs(context).edit().putString(KEY_ASPECT_RATIO,
+                value == null || value.isEmpty() ? "fit" : value).apply();
+    }
+
     public static void setLastChannel(Context context, String url, String name) {
+        setLastChannel(context, url, name, "");
+    }
+
+    public static void setLastChannel(Context context, String url, String name, String sourceId) {
         prefs(context).edit()
                 .putString(KEY_LAST_URL, url == null ? "" : url)
                 .putString(KEY_LAST_NAME, name == null ? "" : name)
+                .putString(KEY_LAST_SOURCE, sourceId == null ? "" : sourceId)
                 .apply();
+    }
+
+    public static String getLastChannelSourceId(Context context) {
+        String value = prefs(context).getString(KEY_LAST_SOURCE, "");
+        return value == null ? "" : value;
+    }
+
+    public static String getLastChannelName(Context context) {
+        String value = prefs(context).getString(KEY_LAST_NAME, "");
+        return value == null ? "" : value;
     }
 
     public static String getLastChannelUrl(Context context) {

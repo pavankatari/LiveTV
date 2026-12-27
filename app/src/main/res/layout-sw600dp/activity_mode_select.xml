@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="56dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Live TV"
+        android:textColor="#F2F6F4"
+        android:textSize="48sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Choose the layout for this screen"
+        android:textColor="@color/muted"
+        android:textSize="20sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="40dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnPhoneMode"
+            android:layout_width="0dp"
+            android:layout_height="156dp"
+            android:layout_marginEnd="12dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_feature_card"
+            android:gravity="center"
+            android:text="PHONE\nTouch controls and compact channel grid"
+            android:textAllCaps="false"
+            android:textColor="#E8F6F1"
+            android:textSize="22sp" />
+
+        <Button
+            android:id="@+id/btnTvMode"
+            android:layout_width="0dp"
+            android:layout_height="156dp"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_feature_card"
+            android:gravity="center"
+            android:text="ANDROID TV\nD-pad focus and wide channel grid"
+            android:textAllCaps="false"
+            android:textColor="#E8F6F1"
+            android:textSize="22sp" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:text="Change this later in Settings"
+        android:textColor="@color/muted"
+        android:textSize="15sp" />
+</LinearLayout>

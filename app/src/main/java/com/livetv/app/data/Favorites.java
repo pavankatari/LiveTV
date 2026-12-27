@@ -16,7 +16,8 @@ public final class Favorites {
 
     public static String keyOf(Channel channel) {
         if (channel.url != null && !channel.url.isEmpty()) {
-            return channel.url;
+            return channel.sourceId == null || channel.sourceId.isEmpty()
+                    ? channel.url : channel.sourceId + "|" + channel.url;
         }
         return channel.name;
     }
@@ -31,24 +32,29 @@ public final class Favorites {
     }
 
     public static boolean isFavorite(Context context, Channel channel) {
-        return get(context).contains(keyOf(channel));
+        return contains(get(context), channel);
+    }
+
+    public static boolean contains(Set<String> favs, Channel channel) {
+        if (favs == null || channel == null) return false;
+        if (favs.contains(keyOf(channel))) return true;
+        // Keep favorites made before multi-playlist support working.
+        return channel.sourceId != null && !channel.sourceId.isEmpty()
+                && channel.url != null && favs.contains(channel.url);
     }
 
     /** Returns true if the channel is a favorite after the toggle. */
     public static boolean toggle(Context context, Channel channel) {
         Set<String> favs = get(context);
         String key = keyOf(channel);
-        boolean nowFavorite;
-        if (favs.contains(key)) {
+        boolean wasFavorite = contains(favs, channel);
+        if (wasFavorite) {
             favs.remove(key);
-            nowFavorite = false;
-        } else {
-            favs.add(key);
-            nowFavorite = true;
-        }
+            if (channel.url != null) favs.remove(channel.url);
+        } else favs.add(key);
         context.getSharedPreferences(NAME, Context.MODE_PRIVATE)
                 .edit().putStringSet(KEY, favs).apply();
-        return nowFavorite;
+        return !wasFavorite;
     }
 
     public static void clear(Context context) {

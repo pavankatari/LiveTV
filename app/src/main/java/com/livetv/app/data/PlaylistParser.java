@@ -54,14 +54,6 @@ public final class PlaylistParser {
                 pendingId = "";
                 pendingLogo = "";
                 pendingGroup = "";
-                pendingUserAgent = "";
-                pendingReferer = "";
-                pendingManifestType = "";
-                pendingDrmType = "";
-                pendingDrmKey = "";
-                pendingDrmData = "";
-                pendingDrmHeaders.clear();
-                pendingHeaders.clear();
                 pendingName = nameAfterComma(trimmed);
                 Matcher m = ATTR.matcher(trimmed);
                 while (m.find()) {
@@ -159,6 +151,16 @@ public final class PlaylistParser {
                         pendingUserAgent, pendingReferer, pendingHeaders, pendingManifestType,
                         pendingDrmType, pendingDrmKey, pendingDrmData, pendingDrmHeaders));
                 pendingName = null;
+                // Kodi properties and request headers may be placed before #EXTINF.
+                // Consume them only after the channel URL has been associated with them.
+                pendingUserAgent = "";
+                pendingReferer = "";
+                pendingManifestType = "";
+                pendingDrmType = "";
+                pendingDrmKey = "";
+                pendingDrmData = "";
+                pendingDrmHeaders.clear();
+                pendingHeaders.clear();
             }
         }
         return out;

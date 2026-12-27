@@ -10,6 +10,7 @@ import android.widget.TextView;
 
 import com.livetv.app.R;
 import com.livetv.app.data.EpgStore;
+import com.livetv.app.data.Favorites;
 import com.livetv.app.model.Channel;
 import com.livetv.app.util.LogoLoader;
 
@@ -19,6 +20,7 @@ public class ChannelAdapter extends BaseAdapter {
     public interface OnChannelClickListener {
         void onChannelClick(Channel channel, int position);
         void onChannelLongClick(Channel channel, int position);
+        void onFavoriteClick(Channel channel, int position);
     }
 
     private final LayoutInflater inflater;
@@ -51,8 +53,10 @@ public class ChannelAdapter extends BaseAdapter {
 
     static class Holder {
         ImageView logo;
+        TextView number;
         TextView name;
         TextView meta;
+        TextView favorite;
         int position = -1;
     }
 
@@ -64,8 +68,10 @@ public class ChannelAdapter extends BaseAdapter {
             view = inflater.inflate(R.layout.item_channel, parent, false);
             holder = new Holder();
             holder.logo = view.findViewById(R.id.logoImage);
+            holder.number = view.findViewById(R.id.channelNumber);
             holder.name = view.findViewById(R.id.channelName);
             holder.meta = view.findViewById(R.id.channelMeta);
+            holder.favorite = view.findViewById(R.id.favoriteToggle);
             view.setTag(holder);
         } else {
             view = convertView;
@@ -88,10 +94,29 @@ public class ChannelAdapter extends BaseAdapter {
             }
             return false;
         });
+        holder.favorite.setTag(holder);
+        holder.favorite.setOnClickListener(v -> {
+            Object tag = v.getTag();
+            Holder h = tag instanceof Holder ? (Holder) tag : null;
+            if (listener != null && h != null && h.position >= 0 && h.position < channels.size()) {
+                listener.onFavoriteClick(channels.get(h.position), h.position);
+            }
+        });
         Channel channel = channels.get(position);
+        if (holder.number != null) holder.number.setText(String.valueOf(position + 1));
         holder.name.setText(channel.name);
+        boolean favorite = Favorites.isFavorite(view.getContext(), channel);
+        holder.favorite.setText(favorite ? "★" : "☆");
+        holder.favorite.setTextColor(favorite
+                ? view.getContext().getColor(R.color.accent) : 0xFF9BA6BA);
+        holder.favorite.setContentDescription(favorite ? "Remove from favorites" : "Add to favorites");
         EpgStore.NowNext nowNext = EpgStore.getInstance().getNowNext(channel);
-        holder.meta.setText(nowNext != null ? nowNext.nowText : channel.group);
+        String meta = nowNext != null ? nowNext.nowText : channel.group;
+        if (channel.sourceName != null && !channel.sourceName.isEmpty()) {
+            if (meta == null || meta.isEmpty()) meta = channel.sourceName;
+            else meta += "  ·  " + channel.sourceName;
+        }
+        holder.meta.setText(meta);
         LogoLoader.getInstance().load(channel.logo, holder.logo);
         return view;
     }

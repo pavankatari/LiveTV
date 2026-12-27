@@ -1,6 +1,8 @@
 package com.livetv.app;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
@@ -8,12 +10,15 @@ import android.os.Looper;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.livetv.app.data.EpgStore;
 import com.livetv.app.data.Favorites;
 import com.livetv.app.data.PlaylistStore;
 import com.livetv.app.data.Prefs;
+import com.livetv.app.model.PlaylistSource;
 import com.livetv.app.util.CrashLogger;
+import com.livetv.app.util.PlaybackLogger;
 
 public class SettingsActivity extends Activity {
     private EditText m3uUrlInput;
@@ -30,6 +35,9 @@ public class SettingsActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_settings);
 
+        TextView appVersionText = findViewById(R.id.appVersionText);
+        appVersionText.setText("Build " + BuildConfig.VERSION_NAME + " ("
+                + BuildConfig.VERSION_CODE + ")");
         m3uUrlInput = findViewById(R.id.m3uUrlInput);
         epgUrlInput = findViewById(R.id.epgUrlInput);
         uaInput = findViewById(R.id.uaInput);
@@ -44,12 +52,16 @@ public class SettingsActivity extends Activity {
         btnTunneling = findViewById(R.id.btnTunneling);
         Button btnDeviceMode = findViewById(R.id.btnDeviceMode);
         Button btnCrashLog = findViewById(R.id.btnCrashLog);
+        Button btnCopyCrashLog = findViewById(R.id.btnCopyCrashLog);
+        Button btnClearLogs = findViewById(R.id.btnClearLogs);
+        Button btnOpenPlaylists = findViewById(R.id.btnOpenPlaylists);
 
         m3uUrlInput.setText(Prefs.getM3uUrl(this));
         epgUrlInput.setText(Prefs.getEpgUrl(this));
         uaInput.setText(Prefs.getUserAgent(this));
 
         btnSave.setOnClickListener(v -> saveAndLoadPlaylist());
+        btnOpenPlaylists.setOnClickListener(v -> startActivity(new Intent(this, PlaylistsActivity.class)));
         btnEpg.setOnClickListener(v -> loadEpg());
         btnSample.setOnClickListener(v -> loadSample());
         btnClearFav.setOnClickListener(v -> {
@@ -97,6 +109,34 @@ public class SettingsActivity extends Activity {
             String crash = CrashLogger.readLastCrash(this);
             setStatus(crash != null ? crash : "No crash recorded yet.");
         });
+        btnCopyCrashLog.setOnClickListener(v -> {
+            String crash = CrashLogger.readLastCrash(this);
+            String playback = PlaybackLogger.readLast(this);
+            if ((crash == null || crash.trim().isEmpty())
+                    && (playback == null || playback.trim().isEmpty())) {
+                Toast.makeText(this, "No logs to copy.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (clipboard != null) {
+                StringBuilder text = new StringBuilder("LiveTV Build ")
+                        .append(BuildConfig.VERSION_NAME).append(" (")
+                        .append(BuildConfig.VERSION_CODE).append(")\n");
+                if (crash != null && !crash.trim().isEmpty()) {
+                    text.append("\n--- Last crash ---\n").append(crash);
+                }
+                if (playback != null && !playback.trim().isEmpty()) {
+                    text.append("\n\n--- Last playback error ---\n").append(playback);
+                }
+                clipboard.setPrimaryClip(ClipData.newPlainText("LiveTV logs", text.toString()));
+                Toast.makeText(this, "Logs copied.", Toast.LENGTH_SHORT).show();
+            }
+        });
+        btnClearLogs.setOnClickListener(v -> {
+            CrashLogger.clearLastCrash(this);
+            PlaybackLogger.clear(this);
+            setStatus("Old crash and playback logs cleared. Next channel attempt starts a fresh playback log.");
+        });
         updatePlaybackButtons();
 
         m3uUrlInput.post(() -> m3uUrlInput.requestFocus());
@@ -106,7 +146,7 @@ public class SettingsActivity extends Activity {
         btnEngineCycle.setText("Engine: " + engineLabel(Prefs.getPlaybackEngine(this)));
         btnContainerCycle.setText("Format: " + containerLabel(Prefs.getContainerPref(this)));
         btnBufferCycle.setText("Buffer: " + bufferLabel(Prefs.getBufferSize(this)));
-        btnTunneling.setText("Tunneling (TV): "
+        btnTunneling.setText("Tunneling: "
                 + (Prefs.isTunnelingEnabled(this) ? "On" : "Off"));
     }
 
@@ -142,7 +182,13 @@ public class SettingsActivity extends Activity {
         String m3u = m3uUrlInput.getText() == null ? "" : m3uUrlInput.getText().toString().trim();
         String epg = epgUrlInput.getText() == null ? "" : epgUrlInput.getText().toString().trim();
         String oldEpg = Prefs.getEpgUrl(this);
-        Prefs.setUrls(this, m3u, epg);
+        if (!m3u.isEmpty()) {
+            PlaylistSource active = PlaylistStore.getActiveSource(this);
+            String name = active != null && active.url.equals(m3u) ? active.name : null;
+            PlaylistStore.addOrUpdateSource(this, name, m3u, epg);
+        } else {
+            Prefs.setUrls(this, "", epg);
+        }
         String ua = uaInput.getText() == null ? "" : uaInput.getText().toString().trim();
         Prefs.setUserAgent(this, ua);
         if (!epg.equals(oldEpg)) {

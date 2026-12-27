@@ -4,7 +4,10 @@
     android:layout_height="match_parent"
     android:background="@color/bg"
     android:orientation="vertical"
-    android:padding="24dp">
+    android:paddingStart="16dp"
+    android:paddingTop="14dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="8dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -12,149 +15,206 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Live TV"
-            android:textColor="#FFFFFF"
-            android:textSize="36sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/statusText"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:gravity="end"
-            android:text="Loading channels..."
-            android:textColor="@color/muted"
-            android:textSize="16sp" />
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:text="Live TV"
+                android:textColor="#F2F6F4"
+                android:textSize="28sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/statusText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Loading channels"
+                android:textColor="@color/muted"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnSearch"
+            android:layout_width="72dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_button"
+            android:minWidth="0dp"
+            android:text="Search"
+            android:textAllCaps="false"
+            android:textColor="#E8F0EF"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnSettings"
+            android:layout_width="72dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="7dp"
+            android:background="@drawable/bg_button"
+            android:minWidth="0dp"
+            android:text="Settings"
+            android:textAllCaps="false"
+            android:textColor="#E8F0EF"
+            android:textSize="13sp" />
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <Button
-            android:id="@+id/btnSearch"
+        <Spinner
+            android:id="@+id/playlistFilter"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="46dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_button"
-            android:text="Search"
-            android:textAllCaps="false"
-            android:textColor="#FFFFFF"
-            android:textSize="17sp" />
-
-        <Button
-            android:id="@+id/btnGuide"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_button"
-            android:text="TV Guide"
-            android:textAllCaps="false"
-            android:textColor="#FFFFFF"
-            android:textSize="17sp" />
-
-        <Button
-            android:id="@+id/btnSettings"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_button"
-            android:text="Settings"
-            android:textAllCaps="false"
-            android:textColor="#FFFFFF"
-            android:textSize="17sp" />
-
-        <Button
-            android:id="@+id/btnLastChannel"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_button"
-            android:text="Last Channel"
-            android:textAllCaps="false"
-            android:textColor="#FFFFFF"
-            android:textSize="17sp"
-            android:visibility="gone" />
+            android:background="@drawable/bg_input"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp" />
 
         <Button
             android:id="@+id/btnRefresh"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:layout_weight="1"
+            android:layout_width="48dp"
+            android:layout_height="46dp"
+            android:layout_marginStart="7dp"
             android:background="@drawable/bg_button"
-            android:text="Refresh"
+            android:minWidth="0dp"
+            android:text="↻"
+            android:textColor="#E8F0EF"
+            android:textSize="22sp" />
+
+        <Button
+            android:id="@+id/btnManagePlaylists"
+            android:layout_width="86dp"
+            android:layout_height="46dp"
+            android:layout_marginStart="7dp"
+            android:background="@drawable/bg_button"
+            android:minWidth="0dp"
+            android:text="Manage"
             android:textAllCaps="false"
-            android:textColor="#FFFFFF"
-            android:textSize="17sp" />
+            android:textColor="#E8F0EF"
+            android:textSize="13sp" />
     </LinearLayout>
 
-    <TextView
+    <Button
+        android:id="@+id/btnLastChannel"
+        android:layout_width="match_parent"
+        android:layout_height="58dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_feature_card"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:text="Continue watching"
+        android:textAllCaps="false"
+        android:textColor="#E8F6F1"
+        android:textSize="15sp"
+        android:visibility="gone" />
+
+    <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="OK = Play   •   MENU = Favorite   •   CH +/- or number keys in player = Channel change"
-        android:textColor="@color/muted"
-        android:textSize="14sp" />
+        android:layout_marginTop="14dp"
+        android:fillViewport="false"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/categoryChipContainer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="13dp"
+        android:layout_weight="1">
+
+        <GridView
+            android:id="@+id/channelGrid"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:columnWidth="156dp"
+            android:gravity="center_horizontal"
+            android:horizontalSpacing="9dp"
+            android:listSelector="@null"
+            android:numColumns="auto_fit"
+            android:stretchMode="columnWidth"
+            android:verticalSpacing="9dp" />
+
+        <TextView
+            android:id="@+id/emptyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:padding="24dp"
+            android:text="No channels in this view. Choose another playlist or category."
+            android:textColor="@color/muted"
+            android:textSize="16sp"
+            android:visibility="gone" />
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="16dp"
-        android:layout_weight="1"
-        android:orientation="horizontal">
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_card"
+        android:orientation="horizontal"
+        android:padding="5dp">
 
-        <ListView
-            android:id="@+id/categoryList"
-            android:layout_width="240dp"
-            android:layout_height="match_parent"
-            android:divider="@null"
-            android:dividerHeight="8dp"
-            android:listSelector="@drawable/bg_card" />
-
-        <View
-            android:layout_width="1dp"
-            android:layout_height="match_parent"
-            android:layout_marginStart="12dp"
-            android:layout_marginEnd="12dp"
-            android:background="#FF2A3A66" />
-
-        <FrameLayout
+        <Button
+            android:id="@+id/navLive"
             android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1">
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_nav_item"
+            android:text="Live"
+            android:textAllCaps="false"
+            android:textColor="#E8F0EF"
+            android:textSize="13sp" />
 
-            <GridView
-                android:id="@+id/channelGrid"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:columnWidth="280dp"
-                android:gravity="center"
-                android:horizontalSpacing="12dp"
-                android:listSelector="@null"
-                android:numColumns="auto_fit"
-                android:stretchMode="columnWidth"
-                android:verticalSpacing="12dp" />
+        <Button
+            android:id="@+id/navFavorites"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_nav_item"
+            android:text="Favorites"
+            android:textAllCaps="false"
+            android:textColor="#E8F0EF"
+            android:textSize="13sp" />
 
-            <TextView
-                android:id="@+id/emptyText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:gravity="center"
-                android:text="No channels yet.\nOpen Settings and add your M3U playlist URL."
-                android:textColor="@color/muted"
-                android:textSize="20sp"
-                android:visibility="gone" />
-        </FrameLayout>
+        <Button
+            android:id="@+id/navGuide"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_nav_item"
+            android:text="Guide"
+            android:textAllCaps="false"
+            android:textColor="#E8F0EF"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/navPlaylists"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_nav_item"
+            android:text="Sources"
+            android:textAllCaps="false"
+            android:textColor="#E8F0EF"
+            android:textSize="13sp" />
     </LinearLayout>
 </LinearLayout>

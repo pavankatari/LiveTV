@@ -38,7 +38,7 @@ public final class ChannelFilter {
         List<Channel> result = new ArrayList<>();
         if (MODE_FAVORITES.equals(mode)) {
             for (Channel channel : all) {
-                if (favoriteKeys != null && favoriteKeys.contains(Favorites.keyOf(channel))) {
+                if (Favorites.contains(favoriteKeys, channel)) {
                     result.add(channel);
                 }
             }

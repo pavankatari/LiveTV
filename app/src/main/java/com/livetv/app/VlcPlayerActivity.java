@@ -65,6 +65,7 @@ public class VlcPlayerActivity extends Activity {
     private String mode = ChannelFilter.MODE_ALL;
     private String category = "";
     private String query = "";
+    private String sourceId = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -125,6 +126,8 @@ public class VlcPlayerActivity extends Activity {
         if (category == null) category = "";
         query = getIntent().getStringExtra(PlayerActivity.EXTRA_QUERY);
         if (query == null) query = "";
+        sourceId = getIntent().getStringExtra(PlayerActivity.EXTRA_SOURCE_ID);
+        if (sourceId == null) sourceId = "";
         index = getIntent().getIntExtra(PlayerActivity.EXTRA_INDEX, -1);
 
         initVlc();
@@ -132,7 +135,11 @@ public class VlcPlayerActivity extends Activity {
         new Thread(() -> {
             final List<Channel> all = PlaylistStore.loadChannels(this);
             final Set<String> favorites = Favorites.get(this);
-            final List<Channel> filtered = ChannelFilter.filter(all, mode, category, query, favorites);
+            List<Channel> sourceFiltered = new ArrayList<>();
+            for (Channel channel : all) {
+                if (sourceId.isEmpty() || sourceId.equals(channel.sourceId)) sourceFiltered.add(channel);
+            }
+            final List<Channel> filtered = ChannelFilter.filter(sourceFiltered, mode, category, query, favorites);
             handler.post(() -> {
                 if (isFinishing()) return;
                 playlist.clear();
@@ -259,7 +266,7 @@ public class VlcPlayerActivity extends Activity {
             return;
         }
         Channel channel = playlist.get(index);
-        Prefs.setLastChannel(this, channel.url, channel.name);
+        Prefs.setLastChannel(this, channel.url, channel.name, channel.sourceId);
         String url = channel.url == null ? "" : channel.url;
         String userAgent;
         if (channel.userAgent != null && !channel.userAgent.isEmpty()) {

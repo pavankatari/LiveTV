@@ -20,6 +20,8 @@ public class Channel implements Serializable {
     public final String drmLicenseKey;
     public final String drmLicenseData;
     public final Map<String, String> drmHeaders;
+    public final String sourceId;
+    public final String sourceName;
 
     public Channel(String name, String url, String logo, String group, String tvgId) {
         this(name, url, logo, group, tvgId, "", "", null, "", "", "", "", null);
@@ -41,6 +43,15 @@ public class Channel implements Serializable {
                    String userAgent, String referer, Map<String, String> headers,
                    String manifestType, String drmType, String drmLicenseKey,
                    String drmLicenseData, Map<String, String> drmHeaders) {
+        this(name, url, logo, group, tvgId, userAgent, referer, headers, manifestType,
+                drmType, drmLicenseKey, drmLicenseData, drmHeaders, "", "");
+    }
+
+    public Channel(String name, String url, String logo, String group, String tvgId,
+                   String userAgent, String referer, Map<String, String> headers,
+                   String manifestType, String drmType, String drmLicenseKey,
+                   String drmLicenseData, Map<String, String> drmHeaders,
+                   String sourceId, String sourceName) {
         this.name = name == null ? "" : name;
         this.url = url == null ? "" : url;
         this.logo = logo == null ? "" : logo;
@@ -56,6 +67,13 @@ public class Channel implements Serializable {
         this.drmLicenseData = drmLicenseData == null ? "" : drmLicenseData;
         this.drmHeaders = drmHeaders == null ? new LinkedHashMap<String, String>()
                 : new LinkedHashMap<>(drmHeaders);
+        this.sourceId = sourceId == null ? "" : sourceId;
+        this.sourceName = sourceName == null ? "" : sourceName;
+    }
+
+    public Channel withSource(String id, String name) {
+        return new Channel(this.name, url, logo, group, tvgId, userAgent, referer, headers,
+                manifestType, drmType, drmLicenseKey, drmLicenseData, drmHeaders, id, name);
     }
 
     public String getName() { return name; }

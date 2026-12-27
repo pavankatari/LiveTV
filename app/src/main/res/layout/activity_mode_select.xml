@@ -5,14 +5,14 @@
     android:background="@color/bg"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="32dp">
+    android:padding="24dp">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Live TV"
         android:textColor="#FFFFFF"
-        android:textSize="40sp"
+        android:textSize="36sp"
         android:textStyle="bold" />
 
     <TextView
@@ -25,27 +25,27 @@
 
     <Button
         android:id="@+id/btnPhoneMode"
-        android:layout_width="320dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="36dp"
-        android:background="@drawable/bg_button"
-        android:minHeight="76dp"
-        android:text="Phone&#10;Touch friendly • Portrait allowed"
+        android:background="@drawable/bg_feature_card"
+        android:minHeight="82dp"
+        android:text="Phone&#10;Touch controls and compact channel grid"
         android:textAllCaps="false"
         android:textColor="#FFFFFF"
-        android:textSize="21sp" />
+        android:textSize="17sp" />
 
     <Button
         android:id="@+id/btnTvMode"
-        android:layout_width="320dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:background="@drawable/bg_button"
-        android:minHeight="76dp"
-        android:text="Android TV&#10;Remote friendly • Big screen"
+        android:background="@drawable/bg_feature_card"
+        android:minHeight="82dp"
+        android:text="Android TV&#10;D-pad focus and wide channel grid"
         android:textAllCaps="false"
         android:textColor="#FFFFFF"
-        android:textSize="21sp" />
+        android:textSize="17sp" />
 
     <TextView
         android:layout_width="wrap_content"

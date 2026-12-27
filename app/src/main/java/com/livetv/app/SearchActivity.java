@@ -51,6 +51,15 @@ public class SearchActivity extends Activity {
             public void onChannelLongClick(Channel channel, int position) {
                 // No long-press action on the search screen.
             }
+
+            @Override
+            public void onFavoriteClick(Channel channel, int position) {
+                boolean added = com.livetv.app.data.Favorites.toggle(SearchActivity.this, channel);
+                android.widget.Toast.makeText(SearchActivity.this,
+                        added ? "Added to Favorites" : "Removed from Favorites",
+                        android.widget.Toast.LENGTH_SHORT).show();
+                adapter.notifyDataSetChanged();
+            }
         });
         resultsGrid.setAdapter(adapter);
         applyGridColumnWidth();
@@ -116,7 +125,8 @@ public class SearchActivity extends Activity {
         }
         String mode = Prefs.getDeviceMode(this);
         int widthDp = getResources().getConfiguration().screenWidthDp;
-        int columnDp = ("phone".equals(mode) && widthDp < 600) ? 170 : 280;
+        int columnDp = ("phone".equals(mode) && widthDp < 600)
+                ? Math.max(128, Math.min(170, (widthDp - 32) / 2 - 8)) : 270;
         resultsGrid.setColumnWidth(
                 (int) (columnDp * getResources().getDisplayMetrics().density));
     }

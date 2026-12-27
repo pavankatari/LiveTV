@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#0B1020</color>
-    <color name="panel">#16203B</color>
-    <color name="accent">#FFC107</color>
-    <color name="muted">#AAB4CC</color>
+    <color name="bg">#07080A</color>
+    <color name="panel">#111318</color>
+    <color name="panel_raised">#1A1D24</color>
+    <color name="accent">#5AA9FF</color>
+    <color name="accent_dim">#183858</color>
+    <color name="muted">#A3A9B4</color>
+    <color name="line">#292D35</color>
 </resources>

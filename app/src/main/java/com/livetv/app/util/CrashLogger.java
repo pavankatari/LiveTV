@@ -67,4 +67,12 @@ public final class CrashLogger {
             return null;
         }
     }
+
+    public static void clearLastCrash(Context context) {
+        try {
+            File file = new File(context.getApplicationContext().getFilesDir(), FILE_NAME);
+            if (file.exists()) file.delete();
+        } catch (Exception ignored) {
+        }
+    }
 }
