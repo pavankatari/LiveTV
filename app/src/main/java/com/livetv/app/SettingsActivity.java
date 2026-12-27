@@ -1,6 +1,7 @@
 package com.livetv.app;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -18,6 +19,10 @@ public class SettingsActivity extends Activity {
     private EditText epgUrlInput;
     private EditText uaInput;
     private TextView settingsStatusText;
+    private Button btnEngineCycle;
+    private Button btnContainerCycle;
+    private Button btnBufferCycle;
+    private Button btnTunneling;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -32,6 +37,11 @@ public class SettingsActivity extends Activity {
         Button btnEpg = findViewById(R.id.btnEpg);
         Button btnSample = findViewById(R.id.btnSample);
         Button btnClearFav = findViewById(R.id.btnClearFav);
+        btnEngineCycle = findViewById(R.id.btnEngineCycle);
+        btnContainerCycle = findViewById(R.id.btnContainerCycle);
+        btnBufferCycle = findViewById(R.id.btnBufferCycle);
+        btnTunneling = findViewById(R.id.btnTunneling);
+        Button btnDeviceMode = findViewById(R.id.btnDeviceMode);
 
         m3uUrlInput.setText(Prefs.getM3uUrl(this));
         epgUrlInput.setText(Prefs.getEpgUrl(this));
@@ -45,7 +55,81 @@ public class SettingsActivity extends Activity {
             setStatus("Favorites cleared.");
         });
 
+        btnEngineCycle.setOnClickListener(v -> {
+            String next = nextValue(Prefs.getPlaybackEngine(this),
+                    new String[]{"auto", "exo", "vlc"});
+            Prefs.setPlaybackEngine(this, next);
+            updatePlaybackButtons();
+            setStatus("Playback engine: " + engineLabel(next)
+                    + ". Applies from next channel play.");
+        });
+        btnContainerCycle.setOnClickListener(v -> {
+            String next = nextValue(Prefs.getContainerPref(this),
+                    new String[]{"auto", "ts", "hls", "dash"});
+            Prefs.setContainerPref(this, next);
+            updatePlaybackButtons();
+            setStatus("Stream format preference: " + containerLabel(next)
+                    + ". Applies from next channel play.");
+        });
+        btnBufferCycle.setOnClickListener(v -> {
+            String next = nextValue(Prefs.getBufferSize(this),
+                    new String[]{"normal", "low", "high"});
+            Prefs.setBufferSize(this, next);
+            updatePlaybackButtons();
+            setStatus("Buffer: " + bufferLabel(next)
+                    + ". Low = faster channel change, High = more stable stream.");
+        });
+        btnTunneling.setOnClickListener(v -> {
+            boolean next = !Prefs.isTunnelingEnabled(this);
+            Prefs.setTunnelingEnabled(this, next);
+            updatePlaybackButtons();
+            setStatus("Tunneling " + (next ? "On" : "Off")
+                    + " (TV mode lo better sync/power; next play nunchi apply avuthundi).");
+        });
+        btnDeviceMode.setOnClickListener(v -> {
+            Intent intent = new Intent(this, ModeSelectActivity.class);
+            intent.putExtra("force", true);
+            startActivity(intent);
+        });
+        updatePlaybackButtons();
+
         m3uUrlInput.post(() -> m3uUrlInput.requestFocus());
+    }
+
+    private void updatePlaybackButtons() {
+        btnEngineCycle.setText("Engine: " + engineLabel(Prefs.getPlaybackEngine(this)));
+        btnContainerCycle.setText("Format: " + containerLabel(Prefs.getContainerPref(this)));
+        btnBufferCycle.setText("Buffer: " + bufferLabel(Prefs.getBufferSize(this)));
+        btnTunneling.setText("Tunneling (TV): "
+                + (Prefs.isTunnelingEnabled(this) ? "On" : "Off"));
+    }
+
+    private String engineLabel(String value) {
+        if ("exo".equals(value)) return "ExoPlayer";
+        if ("vlc".equals(value)) return "VLC Engine";
+        return "Auto";
+    }
+
+    private String containerLabel(String value) {
+        if ("ts".equals(value)) return "MPEG-TS";
+        if ("hls".equals(value)) return "HLS";
+        if ("dash".equals(value)) return "DASH";
+        return "Auto";
+    }
+
+    private String bufferLabel(String value) {
+        if ("low".equals(value)) return "Low (fast)";
+        if ("high".equals(value)) return "High (stable)";
+        return "Normal";
+    }
+
+    private String nextValue(String current, String[] values) {
+        for (int i = 0; i < values.length; i++) {
+            if (values[i].equals(current)) {
+                return values[(i + 1) % values.length];
+            }
+        }
+        return values[0];
     }
 
     private void saveUrlsFromFields() {

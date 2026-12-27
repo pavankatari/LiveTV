@@ -241,6 +241,7 @@ public class VlcPlayerActivity extends Activity {
             return;
         }
         Channel channel = playlist.get(index);
+        Prefs.setLastChannel(this, channel.url, channel.name);
         String url = channel.url == null ? "" : channel.url;
         String userAgent;
         if (channel.userAgent != null && !channel.userAgent.isEmpty()) {

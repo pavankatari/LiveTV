@@ -9,6 +9,13 @@ public final class Prefs {
     private static final String KEY_EPG = "epg_url";
     private static final String KEY_UA = "user_agent";
     private static final String KEY_INSTALL_ID = "install_id";
+    private static final String KEY_DEVICE_MODE = "device_mode";
+    private static final String KEY_ENGINE = "playback_engine";
+    private static final String KEY_CONTAINER = "container_pref";
+    private static final String KEY_BUFFER = "buffer_size";
+    private static final String KEY_TUNNELING = "tunneling";
+    private static final String KEY_LAST_URL = "last_channel_url";
+    private static final String KEY_LAST_NAME = "last_channel_name";
 
     private Prefs() {}
 
@@ -46,6 +53,70 @@ public final class Prefs {
         String created = java.util.UUID.randomUUID().toString().replace("-", "");
         prefs.edit().putString(KEY_INSTALL_ID, created).apply();
         return created;
+    }
+
+    public static String getDeviceMode(Context context) {
+        String v = prefs(context).getString(KEY_DEVICE_MODE, "");
+        return v == null ? "" : v.trim();
+    }
+
+    public static void setDeviceMode(Context context, String mode) {
+        prefs(context).edit()
+                .putString(KEY_DEVICE_MODE, mode == null ? "" : mode.trim())
+                .apply();
+    }
+
+    public static String getPlaybackEngine(Context context) {
+        String v = prefs(context).getString(KEY_ENGINE, "auto");
+        return v == null || v.isEmpty() ? "auto" : v.trim();
+    }
+
+    public static void setPlaybackEngine(Context context, String value) {
+        prefs(context).edit()
+                .putString(KEY_ENGINE, value == null ? "auto" : value.trim())
+                .apply();
+    }
+
+    public static String getContainerPref(Context context) {
+        String v = prefs(context).getString(KEY_CONTAINER, "auto");
+        return v == null || v.isEmpty() ? "auto" : v.trim();
+    }
+
+    public static void setContainerPref(Context context, String value) {
+        prefs(context).edit()
+                .putString(KEY_CONTAINER, value == null ? "auto" : value.trim())
+                .apply();
+    }
+
+    public static String getBufferSize(Context context) {
+        String v = prefs(context).getString(KEY_BUFFER, "normal");
+        return v == null || v.isEmpty() ? "normal" : v.trim();
+    }
+
+    public static void setBufferSize(Context context, String value) {
+        prefs(context).edit()
+                .putString(KEY_BUFFER, value == null ? "normal" : value.trim())
+                .apply();
+    }
+
+    public static boolean isTunnelingEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_TUNNELING, false);
+    }
+
+    public static void setTunnelingEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_TUNNELING, enabled).apply();
+    }
+
+    public static void setLastChannel(Context context, String url, String name) {
+        prefs(context).edit()
+                .putString(KEY_LAST_URL, url == null ? "" : url)
+                .putString(KEY_LAST_NAME, name == null ? "" : name)
+                .apply();
+    }
+
+    public static String getLastChannelUrl(Context context) {
+        String v = prefs(context).getString(KEY_LAST_URL, "");
+        return v == null ? "" : v.trim();
     }
 
     public static void setUrls(Context context, String m3uUrl, String epgUrl) {

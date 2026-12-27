@@ -2,6 +2,7 @@ package com.livetv.app;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -13,6 +14,7 @@ import android.widget.TextView;
 
 import com.livetv.app.data.ChannelFilter;
 import com.livetv.app.data.PlaylistStore;
+import com.livetv.app.data.Prefs;
 import com.livetv.app.model.Channel;
 import com.livetv.app.ui.ChannelAdapter;
 
@@ -51,6 +53,7 @@ public class SearchActivity extends Activity {
             }
         });
         resultsGrid.setAdapter(adapter);
+        applyGridColumnWidth();
 
         searchInput.addTextChangedListener(new TextWatcher() {
             @Override
@@ -99,6 +102,23 @@ public class SearchActivity extends Activity {
         intent.putExtra(PlayerActivity.EXTRA_QUERY, currentQuery);
         intent.putExtra(PlayerActivity.EXTRA_INDEX, position);
         startActivity(intent);
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        applyGridColumnWidth();
+    }
+
+    private void applyGridColumnWidth() {
+        if (resultsGrid == null) {
+            return;
+        }
+        String mode = Prefs.getDeviceMode(this);
+        int widthDp = getResources().getConfiguration().screenWidthDp;
+        int columnDp = ("phone".equals(mode) && widthDp < 600) ? 170 : 280;
+        resultsGrid.setColumnWidth(
+                (int) (columnDp * getResources().getDisplayMetrics().density));
     }
 
     private void applySearch() {

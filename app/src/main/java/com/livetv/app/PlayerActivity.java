@@ -2,6 +2,7 @@ package com.livetv.app;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.pm.ActivityInfo;
 import android.content.Intent;
 import android.net.Uri;
 import android.net.wifi.WifiManager;
@@ -22,6 +23,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.media3.common.C;
+import androidx.media3.common.Format;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
@@ -29,7 +31,9 @@ import androidx.media3.datasource.DataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.datasource.okhttp.OkHttpDataSource;
 import androidx.media3.datasource.UdpDataSource;
+import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.LoadControl;
 import androidx.media3.exoplayer.dash.DashMediaSource;
 import androidx.media3.exoplayer.drm.DefaultDrmSessionManager;
 import androidx.media3.exoplayer.drm.DrmSessionManagerProvider;
@@ -124,6 +128,8 @@ public class PlayerActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable hideOverlayRunnable = this::hideOverlayIfPlaying;
     private final Runnable loadWatchdogRunnable = () -> onLoadTimeout();
+    private String digitBuffer = "";
+    private final Runnable digitJumpRunnable = () -> jumpToDigitChannel();
 
     private final List<Channel> playlist = new ArrayList<>();
     private int index = -1;
@@ -142,6 +148,9 @@ public class PlayerActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if ("tv".equals(Prefs.getDeviceMode(this))) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        }
         setContentView(R.layout.activity_player);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
@@ -389,8 +398,21 @@ public class PlayerActivity extends Activity {
             return;
         }
         trackSelector = new DefaultTrackSelector(this);
+        trackSelector.setParameters(trackSelector.buildUponParameters()
+                .setTunnelingEnabled(Prefs.isTunnelingEnabled(this)));
+        DefaultLoadControl.Builder loadControlBuilder = new DefaultLoadControl.Builder();
+        String bufferSize = Prefs.getBufferSize(this);
+        if ("low".equals(bufferSize)) {
+            loadControlBuilder.setBufferDurationsMs(1000, 8000, 1500, 1500);
+        } else if ("high".equals(bufferSize)) {
+            loadControlBuilder.setBufferDurationsMs(5000, 120000, 10000, 10000);
+        } else {
+            loadControlBuilder.setBufferDurationsMs(2500, 50000, 5000, 5000);
+        }
+        LoadControl loadControl = loadControlBuilder.build();
         player = new ExoPlayer.Builder(this)
                 .setTrackSelector(trackSelector)
+                .setLoadControl(loadControl)
                 .build();
         playerView.setPlayer(player);
         player.addListener(new Player.Listener() {
@@ -477,7 +499,13 @@ public class PlayerActivity extends Activity {
         Channel channel = playlist.get(index);
 
         // If the device has no decoder for this stream's audio/video codec,
-        // disable that track type and retry playing the rest of the stream.
+        // switch to the VLC software engine which decodes most formats.
+        if (isDecoderError(error) && !useVlcEngine
+                && !"exo".equals(Prefs.getPlaybackEngine(this))) {
+            useVlcEngine = true;
+            startVlcChannel(channel);
+            return true;
+        }
         if (isDecoderError(error)) {
             String detail = allMessages(error).toLowerCase(Locale.US);
             int audioPos = detail.indexOf("audio");
@@ -675,6 +703,7 @@ public class PlayerActivity extends Activity {
 
     private void releasePlayer() {
         cancelLoadWatchdog();
+        handler.removeCallbacks(digitJumpRunnable);
         handler.removeCallbacks(hideOverlayRunnable);
         if (player != null) {
             player.release();
@@ -964,6 +993,10 @@ public class PlayerActivity extends Activity {
             return;
         }
         Channel channel = playlist.get(index);
+        Prefs.setLastChannel(this, channel.url, channel.name);
+        if ("vlc".equals(Prefs.getPlaybackEngine(this))) {
+            useVlcEngine = true;
+        }
         String channelUrlLower = channel.url == null ? ""
                 : channel.url.toLowerCase(Locale.US).trim();
         if (channelUrlLower.startsWith("acestream://")) {
@@ -981,7 +1014,16 @@ public class PlayerActivity extends Activity {
             startVlcChannel(channel);
             return;
         }
-        initialKind = inferKind(channel);
+        String containerPref = Prefs.getContainerPref(this);
+        if ("ts".equals(containerPref)) {
+            initialKind = KIND_PROGRESSIVE;
+        } else if ("hls".equals(containerPref)) {
+            initialKind = KIND_HLS;
+        } else if ("dash".equals(containerPref)) {
+            initialKind = KIND_DASH;
+        } else {
+            initialKind = inferKind(channel);
+        }
         activeKind = initialKind;
         activeUserAgent = effectiveUserAgent(channel);
         usePlainHttp = true;
@@ -1025,6 +1067,27 @@ public class PlayerActivity extends Activity {
         String meta = (index + 1) + " / " + playlist.size();
         if (channel.group != null && !channel.group.trim().isEmpty()) {
             meta += "  •  " + channel.group;
+        }
+        if (disabledVideo) {
+            meta += "  •  Video unsupported (audio only)";
+        } else if (disabledAudio) {
+            meta += "  •  Audio unsupported (video only)";
+        }
+        try {
+            if (player != null) {
+                Format videoFormat = player.getVideoFormat();
+                if (videoFormat != null && videoFormat.sampleMimeType != null) {
+                    meta += "  •  " + videoFormat.sampleMimeType;
+                    if (videoFormat.width > 0 && videoFormat.height > 0) {
+                        meta += " " + videoFormat.width + "x" + videoFormat.height;
+                    }
+                }
+                Format audioFormat = player.getAudioFormat();
+                if (audioFormat != null && audioFormat.sampleMimeType != null) {
+                    meta += "  •  " + audioFormat.sampleMimeType;
+                }
+            }
+        } catch (Exception ignored) {
         }
         channelMetaText.setText(meta);
         EpgStore.NowNext nowNext = EpgStore.getInstance().getNowNext(channel);
@@ -1185,8 +1248,39 @@ public class PlayerActivity extends Activity {
         handler.postDelayed(hideOverlayRunnable, 5000L);
     }
 
+    private void jumpToDigitChannel() {
+        if (digitBuffer.isEmpty() || playlist.isEmpty()) {
+            digitBuffer = "";
+            return;
+        }
+        try {
+            int number = Integer.parseInt(digitBuffer);
+            digitBuffer = "";
+            if (number >= 1 && number <= playlist.size()) {
+                index = number - 1;
+                loadCurrentChannel();
+            } else {
+                channelMetaText.setText("Channel " + number
+                        + " not found (1-" + playlist.size() + ")");
+            }
+        } catch (Exception e) {
+            digitBuffer = "";
+        }
+    }
+
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (keyCode >= KeyEvent.KEYCODE_0 && keyCode <= KeyEvent.KEYCODE_9) {
+            digitBuffer += (keyCode - KeyEvent.KEYCODE_0);
+            if (digitBuffer.length() > 6) {
+                digitBuffer = digitBuffer.substring(digitBuffer.length() - 6);
+            }
+            channelMetaText.setText("Channel: " + digitBuffer + " ...");
+            showOverlay();
+            handler.removeCallbacks(digitJumpRunnable);
+            handler.postDelayed(digitJumpRunnable, 1200L);
+            return true;
+        }
         switch (keyCode) {
             case KeyEvent.KEYCODE_CHANNEL_UP:
             case KeyEvent.KEYCODE_DPAD_UP:

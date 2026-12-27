@@ -2,6 +2,7 @@ package com.livetv.app;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.os.Bundle;
 import android.os.Handler;
@@ -34,6 +35,7 @@ public class MainActivity extends Activity {
     private GridView channelGrid;
     private TextView statusText;
     private TextView emptyText;
+    private Button btnLastChannel;
 
     private final List<Channel> allChannels = new ArrayList<>();
     private final List<Channel> filteredChannels = new ArrayList<>();
@@ -49,6 +51,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if ("tv".equals(Prefs.getDeviceMode(this))) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        }
         setContentView(R.layout.activity_main);
 
         categoryList = findViewById(R.id.categoryList);
@@ -77,13 +82,18 @@ public class MainActivity extends Activity {
             }
         });
         channelGrid.setAdapter(channelAdapter);
+        applyGridColumnWidth();
 
         Button btnSearch = findViewById(R.id.btnSearch);
         Button btnGuide = findViewById(R.id.btnGuide);
         Button btnSettings = findViewById(R.id.btnSettings);
+        btnLastChannel = findViewById(R.id.btnLastChannel);
+        Button btnRefresh = findViewById(R.id.btnRefresh);
         btnSearch.setOnClickListener(v -> startActivity(new Intent(this, SearchActivity.class)));
         btnGuide.setOnClickListener(v -> startActivity(new Intent(this, GuideActivity.class)));
         btnSettings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        btnLastChannel.setOnClickListener(v -> openLastChannel());
+        btnRefresh.setOnClickListener(v -> forceRefreshPlaylist());
 
         categoryList.setOnItemClickListener((parent, view, position, id) -> {
             selectedCategory = categoryNames.get(position);
@@ -131,6 +141,18 @@ public class MainActivity extends Activity {
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         applyResponsiveCategoryWidth();
+        applyGridColumnWidth();
+    }
+
+    private void applyGridColumnWidth() {
+        if (channelGrid == null) {
+            return;
+        }
+        String mode = Prefs.getDeviceMode(this);
+        int widthDp = getResources().getConfiguration().screenWidthDp;
+        int columnDp = ("phone".equals(mode) && widthDp < 600) ? 170 : 280;
+        channelGrid.setColumnWidth(
+                (int) (columnDp * getResources().getDisplayMetrics().density));
     }
 
     private void applyResponsiveCategoryWidth() {
@@ -230,6 +252,10 @@ public class MainActivity extends Activity {
             text += "  •  Sample playlist (add your M3U in Settings)";
         }
         statusText.setText(text);
+        if (btnLastChannel != null) {
+            btnLastChannel.setVisibility(
+                    Prefs.getLastChannelUrl(this).isEmpty() ? View.GONE : View.VISIBLE);
+        }
     }
 
     private void toggleFavorite(Channel channel) {
@@ -241,6 +267,52 @@ public class MainActivity extends Activity {
         if (ChannelFilter.CATEGORY_FAVORITES.equals(selectedCategory)) {
             applyFilter();
         }
+    }
+
+    private void forceRefreshPlaylist() {
+        String url = Prefs.getM3uUrl(this);
+        if (url.isEmpty()) {
+            Toast.makeText(this, "Add your playlist URL in Settings first",
+                    Toast.LENGTH_SHORT).show();
+            startActivity(new Intent(this, SettingsActivity.class));
+            return;
+        }
+        statusText.setText("Updating playlist...");
+        PlaylistStore.downloadToFile(this, url, new PlaylistStore.Callback() {
+            @Override
+            public void onSuccess(int channelCount) {
+                loadedPlaylistModified = -1L;
+                Toast.makeText(MainActivity.this,
+                        "Playlist updated: " + channelCount + " channels",
+                        Toast.LENGTH_SHORT).show();
+                refreshChannelsAsync();
+            }
+
+            @Override
+            public void onError(String message) {
+                Toast.makeText(MainActivity.this,
+                        "Playlist update failed: " + message, Toast.LENGTH_LONG).show();
+                updateStatus();
+            }
+        });
+    }
+
+    private void openLastChannel() {
+        String lastUrl = Prefs.getLastChannelUrl(this);
+        if (lastUrl.isEmpty()) {
+            return;
+        }
+        for (int i = 0; i < allChannels.size(); i++) {
+            if (lastUrl.equals(allChannels.get(i).url)) {
+                Intent intent = new Intent(this, PlayerActivity.class);
+                intent.putExtra(PlayerActivity.EXTRA_MODE, ChannelFilter.MODE_ALL);
+                intent.putExtra(PlayerActivity.EXTRA_INDEX, i);
+                startActivity(intent);
+                return;
+            }
+        }
+        Toast.makeText(this, "Last channel is not in the current playlist",
+                Toast.LENGTH_SHORT).show();
     }
 
     private void startPlayer(int positionInFiltered) {
