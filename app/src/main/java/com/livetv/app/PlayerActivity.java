@@ -26,6 +26,7 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.datasource.DataSource;
+import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.datasource.okhttp.OkHttpDataSource;
 import androidx.media3.datasource.UdpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
@@ -132,6 +133,7 @@ public class PlayerActivity extends Activity {
 
     private int sourceAttempt = 0;
     private String activeUserAgent = "";
+    private boolean usePlainHttp = true;
     private int initialKind = KIND_PROGRESSIVE;
     private int activeKind = KIND_PROGRESSIVE;
     private boolean disabledAudio = false;
@@ -344,7 +346,7 @@ public class PlayerActivity extends Activity {
             return channel.userAgent;
         }
         String settingsUa = Prefs.getUserAgent(this);
-        return settingsUa.isEmpty() ? defaultUserAgent() : settingsUa;
+        return settingsUa.isEmpty() ? ottStyleUserAgent() : settingsUa;
     }
 
     private void startVlcChannel(Channel channel) {
@@ -520,21 +522,27 @@ public class PlayerActivity extends Activity {
             return false;
         }
         if (sourceAttempt == 0) {
-            // Try the other container interpretation (HLS <-> progressive/TS).
+            // Other container, OkHttp datasource (with cookies).
             sourceAttempt = 1;
             activeKind = otherKind(initialKind);
+            usePlainHttp = false;
         } else if (sourceAttempt == 1) {
-            // Same alternate container, OTT-Navigator-style User-Agent.
+            // Original container, plain HttpURLConnection datasource, own-brand UA.
             sourceAttempt = 2;
-            activeUserAgent = ottStyleUserAgent();
-        } else if (sourceAttempt == 2) {
-            // Back to the original container with a TiviMate-style User-Agent.
-            sourceAttempt = 3;
             activeKind = initialKind;
+            usePlainHttp = true;
+            activeUserAgent = defaultUserAgent();
+        } else if (sourceAttempt == 2) {
+            // Alternate container, TiviMate-style UA, OkHttp.
+            sourceAttempt = 3;
+            activeKind = otherKind(initialKind);
+            usePlainHttp = false;
             activeUserAgent = tiviMateStyleUserAgent();
         } else if (sourceAttempt == 3) {
-            // Last try: ffmpeg-style User-Agent.
+            // Last try: original container, ffmpeg-style UA, plain datasource.
             sourceAttempt = 4;
+            activeKind = initialKind;
+            usePlainHttp = true;
             activeUserAgent = FALLBACK_UA_2;
         } else {
             return false;
@@ -580,6 +588,10 @@ public class PlayerActivity extends Activity {
         if (!detail.isEmpty()) {
             out.append("\n").append(detail);
         }
+        String failingUrl = redactedErrorUrl(error);
+        if (failingUrl != null) {
+            out.append("\nFailing request: ").append(failingUrl);
+        }
         if (isDecoderError(error)) {
             out.append("\nThis device appears to have no decoder for this video/audio format.");
         } else if (detail.contains("543")) {
@@ -598,6 +610,69 @@ public class PlayerActivity extends Activity {
         return out.toString();
     }
 
+    private String redactedErrorUrl(PlaybackException error) {
+        Throwable cause = error;
+        while (cause != null) {
+            if ("InvalidResponseCodeException".equals(cause.getClass().getSimpleName())) {
+                String raw = readStringFieldReflectively(cause, "url");
+                if (raw == null) {
+                    raw = readStringFieldReflectively(cause, "mUrl");
+                }
+                if (raw != null) {
+                    return redactUrl(raw);
+                }
+            }
+            cause = cause.getCause();
+        }
+        return null;
+    }
+
+    private String readStringFieldReflectively(Object target, String fieldName) {
+        try {
+            java.lang.reflect.Field field = target.getClass().getField(fieldName);
+            Object value = field.get(target);
+            return value == null ? null : value.toString();
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private String redactUrl(String raw) {
+        try {
+            Uri uri = Uri.parse(raw);
+            String scheme = uri.getScheme() == null ? "http" : uri.getScheme();
+            String host = uri.getHost() == null ? "?" : uri.getHost();
+            String port = uri.getPort() > 0 ? ":" + uri.getPort() : "";
+            String path = uri.getPath() == null ? "" : uri.getPath();
+            String last = "";
+            int slash = path.lastIndexOf('/');
+            if (slash >= 0 && slash < path.length() - 1) {
+                last = path.substring(slash + 1);
+            }
+            StringBuilder queryKeys = new StringBuilder();
+            if (uri.getQuery() != null) {
+                for (String pair : uri.getQuery().split("&")) {
+                    int eq = pair.indexOf('=');
+                    if (eq > 0) {
+                        if (queryKeys.length() > 0) {
+                            queryKeys.append(",");
+                        }
+                        queryKeys.append(pair.substring(0, eq));
+                    }
+                }
+            }
+            StringBuilder out = new StringBuilder();
+            out.append(scheme).append("://").append(host).append(port)
+                    .append("/•••/").append(last);
+            if (queryKeys.length() > 0) {
+                out.append("?").append(queryKeys).append("=•••");
+            }
+            return out.toString();
+        } catch (Exception e) {
+            return "(url unavailable)";
+        }
+    }
+
     private void releasePlayer() {
         cancelLoadWatchdog();
         handler.removeCallbacks(hideOverlayRunnable);
@@ -610,8 +685,8 @@ public class PlayerActivity extends Activity {
         }
     }
 
-    private DataSource.Factory buildDataSourceFactory(Channel channel, String userAgent) {
-        final Map<String, String> extraHeaders = new HashMap<>();
+    private Map<String, String> extraHeadersFor(Channel channel) {
+        Map<String, String> extraHeaders = new HashMap<>();
         if (channel.headers != null) {
             for (Map.Entry<String, String> entry : channel.headers.entrySet()) {
                 if (!"User-Agent".equalsIgnoreCase(entry.getKey())) {
@@ -623,6 +698,25 @@ public class PlayerActivity extends Activity {
                 && !extraHeaders.containsKey("Referer")) {
             extraHeaders.put("Referer", channel.referer.trim());
         }
+        return extraHeaders;
+    }
+
+    private DataSource.Factory buildPlainHttpFactory(Channel channel, String userAgent) {
+        DefaultHttpDataSource.Factory factory = new DefaultHttpDataSource.Factory()
+                .setUserAgent(userAgent == null || userAgent.isEmpty()
+                        ? ottStyleUserAgent() : userAgent)
+                .setConnectTimeoutMs(10000)
+                .setReadTimeoutMs(20000)
+                .setAllowCrossProtocolRedirects(true);
+        Map<String, String> headers = extraHeadersFor(channel);
+        if (!headers.isEmpty()) {
+            factory.setDefaultRequestProperties(headers);
+        }
+        return factory;
+    }
+
+    private DataSource.Factory buildDataSourceFactory(Channel channel, String userAgent) {
+        final Map<String, String> extraHeaders = extraHeadersFor(channel);
         OkHttpClient client = new OkHttpClient.Builder()
                 .cookieJar(CookieStore.getInstance())
                 .connectTimeout(10, TimeUnit.SECONDS)
@@ -692,7 +786,9 @@ public class PlayerActivity extends Activity {
             return new ProgressiveMediaSource.Factory(() -> new UdpDataSource())
                     .createMediaSource(mediaItem);
         }
-        DataSource.Factory httpFactory = buildDataSourceFactory(channel, userAgent);
+        DataSource.Factory httpFactory = usePlainHttp
+                ? buildPlainHttpFactory(channel, userAgent)
+                : buildDataSourceFactory(channel, userAgent);
         if (activeKind == KIND_HLS) {
             return applyDrmProvider(new HlsMediaSource.Factory(httpFactory), channel)
                     .createMediaSource(mediaItem);
@@ -888,6 +984,7 @@ public class PlayerActivity extends Activity {
         initialKind = inferKind(channel);
         activeKind = initialKind;
         activeUserAgent = effectiveUserAgent(channel);
+        usePlainHttp = true;
         startCurrentSource();
     }
 

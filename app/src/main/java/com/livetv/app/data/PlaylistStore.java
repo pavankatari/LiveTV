@@ -84,8 +84,8 @@ public final class PlaylistStore {
             try {
                 String userAgent = Prefs.getUserAgent(context);
                 if (userAgent.isEmpty()) {
-                    userAgent = "LiveTV/1.8 (Linux;Android " + Build.VERSION.SDK_INT + "; "
-                            + Prefs.getInstallationId(context) + ") ExoPlayerLib/2.19.1";
+                    userAgent = "OTT Navigator/1.7.6.1 (Linux;Android " + Build.VERSION.SDK_INT + "; "
+                            + Prefs.getInstallationId(context) + ") ExoPlayerLib/2.15.1";
                 }
                 OkHttpClient client = new OkHttpClient.Builder()
                         .cookieJar(CookieStore.getInstance())

@@ -38,8 +38,8 @@ import java.util.Set;
 
 public class VlcPlayerActivity extends Activity {
     private String defaultUserAgent() {
-        return "LiveTV/1.8 (Linux;Android " + Build.VERSION.SDK_INT + "; "
-                + Prefs.getInstallationId(this) + ") ExoPlayerLib/2.19.1";
+        return "OTT Navigator/1.7.6.1 (Linux;Android " + Build.VERSION.SDK_INT + "; "
+                + Prefs.getInstallationId(this) + ") ExoPlayerLib/2.15.1";
     }
 
     private VLCVideoLayout vlcVideoLayout;
