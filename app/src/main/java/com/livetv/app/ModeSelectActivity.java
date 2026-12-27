@@ -8,12 +8,14 @@ import android.os.Bundle;
 import android.widget.Button;
 
 import com.livetv.app.data.Prefs;
+import com.livetv.app.util.CrashLogger;
 
 public class ModeSelectActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        CrashLogger.install(this);
 
         boolean force = getIntent() != null && getIntent().getBooleanExtra("force", false);
         if (!force && !Prefs.getDeviceMode(this).isEmpty()) {

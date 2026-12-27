@@ -13,6 +13,7 @@ import com.livetv.app.data.EpgStore;
 import com.livetv.app.data.Favorites;
 import com.livetv.app.data.PlaylistStore;
 import com.livetv.app.data.Prefs;
+import com.livetv.app.util.CrashLogger;
 
 public class SettingsActivity extends Activity {
     private EditText m3uUrlInput;
@@ -42,6 +43,7 @@ public class SettingsActivity extends Activity {
         btnBufferCycle = findViewById(R.id.btnBufferCycle);
         btnTunneling = findViewById(R.id.btnTunneling);
         Button btnDeviceMode = findViewById(R.id.btnDeviceMode);
+        Button btnCrashLog = findViewById(R.id.btnCrashLog);
 
         m3uUrlInput.setText(Prefs.getM3uUrl(this));
         epgUrlInput.setText(Prefs.getEpgUrl(this));
@@ -90,6 +92,10 @@ public class SettingsActivity extends Activity {
             Intent intent = new Intent(this, ModeSelectActivity.class);
             intent.putExtra("force", true);
             startActivity(intent);
+        });
+        btnCrashLog.setOnClickListener(v -> {
+            String crash = CrashLogger.readLastCrash(this);
+            setStatus(crash != null ? crash : "No crash recorded yet.");
         });
         updatePlaybackButtons();
 

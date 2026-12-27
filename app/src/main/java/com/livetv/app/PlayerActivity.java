@@ -289,13 +289,30 @@ public class PlayerActivity extends Activity {
         if (libVlc != null && vlcPlayer != null) {
             return;
         }
-        ArrayList<String> options = new ArrayList<>();
-        options.add("--network-caching=1500");
-        options.add("--http-reconnect");
-        libVlc = new LibVLC(this, options);
-        vlcPlayer = new MediaPlayer(libVlc);
-        vlcPlayer.attachViews(vlcLayout, null, false, false);
-        vlcPlayer.setEventListener(vlcEventListener);
+        try {
+            ArrayList<String> options = new ArrayList<>();
+            options.add("--network-caching=1500");
+            options.add("--http-reconnect");
+            libVlc = new LibVLC(this, options);
+            vlcPlayer = new MediaPlayer(libVlc);
+            vlcPlayer.attachViews(vlcLayout, null, false, false);
+            vlcPlayer.setEventListener(vlcEventListener);
+        } catch (Throwable t) {
+            try {
+                if (vlcPlayer != null) {
+                    vlcPlayer.release();
+                }
+            } catch (Throwable ignored) {
+            }
+            try {
+                if (libVlc != null) {
+                    libVlc.release();
+                }
+            } catch (Throwable ignored) {
+            }
+            vlcPlayer = null;
+            libVlc = null;
+        }
     }
 
     private void releaseVlc() {
@@ -382,7 +399,7 @@ public class PlayerActivity extends Activity {
             vlcPlayer.setMedia(media);
             media.release();
             vlcPlayer.play();
-        } catch (Exception e) {
+        } catch (Throwable e) {
             showError("VLC engine failed: " + e.getMessage());
             return;
         }
@@ -398,8 +415,11 @@ public class PlayerActivity extends Activity {
             return;
         }
         trackSelector = new DefaultTrackSelector(this);
-        trackSelector.setParameters(trackSelector.buildUponParameters()
-                .setTunnelingEnabled(Prefs.isTunnelingEnabled(this)));
+        try {
+            trackSelector.setParameters(trackSelector.buildUponParameters()
+                    .setTunnelingEnabled(Prefs.isTunnelingEnabled(this)));
+        } catch (Exception ignored) {
+        }
         DefaultLoadControl.Builder loadControlBuilder = new DefaultLoadControl.Builder();
         String bufferSize = Prefs.getBufferSize(this);
         if ("low".equals(bufferSize)) {
@@ -502,9 +522,16 @@ public class PlayerActivity extends Activity {
         // switch to the VLC software engine which decodes most formats.
         if (isDecoderError(error) && !useVlcEngine
                 && !"exo".equals(Prefs.getPlaybackEngine(this))) {
-            useVlcEngine = true;
-            startVlcChannel(channel);
-            return true;
+            try {
+                useVlcEngine = true;
+                startVlcChannel(channel);
+                if (vlcPlayer != null) {
+                    return true;
+                }
+            } catch (Throwable ignored) {
+            }
+            useVlcEngine = false;
+            // VLC failed to start; fall through to track-disable retry below.
         }
         if (isDecoderError(error)) {
             String detail = allMessages(error).toLowerCase(Locale.US);
@@ -850,17 +877,20 @@ public class PlayerActivity extends Activity {
                     ? C.CLEARKEY_UUID : C.WIDEVINE_UUID;
         }
         if (scheme != null) {
-            MediaItem.DrmConfiguration.Builder drm =
-                    new MediaItem.DrmConfiguration.Builder(scheme);
-            boolean staticClearKey = C.CLEARKEY_UUID.equals(scheme)
-                    && staticClearKeyResponseBytes(channel) != null;
-            if (!staticClearKey && !key.isEmpty()) {
-                drm.setLicenseUri(key);
+            try {
+                MediaItem.DrmConfiguration.Builder drm =
+                        new MediaItem.DrmConfiguration.Builder(scheme);
+                boolean staticClearKey = C.CLEARKEY_UUID.equals(scheme)
+                        && staticClearKeyResponseBytes(channel) != null;
+                if (!staticClearKey && !key.isEmpty()) {
+                    drm.setLicenseUri(key);
+                }
+                if (channel.drmHeaders != null && !channel.drmHeaders.isEmpty()) {
+                    drm.setLicenseRequestHeaders(new HashMap<>(channel.drmHeaders));
+                }
+                builder.setDrmConfiguration(drm.build());
+            } catch (Exception ignored) {
             }
-            if (channel.drmHeaders != null && !channel.drmHeaders.isEmpty()) {
-                drm.setLicenseRequestHeaders(new HashMap<>(channel.drmHeaders));
-            }
-            builder.setDrmConfiguration(drm.build());
         }
         return builder.build();
     }

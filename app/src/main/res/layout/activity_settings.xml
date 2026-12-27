@@ -158,6 +158,18 @@
         </LinearLayout>
 
         <Button
+            android:id="@+id/btnCrashLog"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_button"
+            android:minWidth="260dp"
+            android:text="Last Crash Info"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="17sp" />
+
+        <Button
             android:id="@+id/btnDeviceMode"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

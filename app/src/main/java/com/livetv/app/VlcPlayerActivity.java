@@ -154,14 +154,32 @@ public class VlcPlayerActivity extends Activity {
         if (mediaPlayer != null) {
             return;
         }
-        ArrayList<String> options = new ArrayList<>();
-        options.add("--network-caching=1500");
-        options.add("--http-reconnect");
-        options.add("--no-video-title-show");
-        libVlc = new LibVLC(this, options);
-        mediaPlayer = new MediaPlayer(libVlc);
-        mediaPlayer.setEventListener(event -> handleVlcEvent(event));
-        mediaPlayer.attachViews(vlcVideoLayout, null, false, false);
+        try {
+            ArrayList<String> options = new ArrayList<>();
+            options.add("--network-caching=1500");
+            options.add("--http-reconnect");
+            options.add("--no-video-title-show");
+            libVlc = new LibVLC(this, options);
+            mediaPlayer = new MediaPlayer(libVlc);
+            mediaPlayer.setEventListener(event -> handleVlcEvent(event));
+            mediaPlayer.attachViews(vlcVideoLayout, null, false, false);
+        } catch (Throwable t) {
+            try {
+                if (mediaPlayer != null) {
+                    mediaPlayer.release();
+                }
+            } catch (Throwable ignored) {
+            }
+            try {
+                if (libVlc != null) {
+                    libVlc.release();
+                }
+            } catch (Throwable ignored) {
+            }
+            mediaPlayer = null;
+            libVlc = null;
+            showError("VLC engine failed to start: " + t.getMessage());
+        }
     }
 
     private void handleVlcEvent(final MediaPlayer.Event event) {
@@ -263,7 +281,7 @@ public class VlcPlayerActivity extends Activity {
             mediaPlayer.setMedia(media);
             media.release();
             mediaPlayer.play();
-        } catch (Exception e) {
+        } catch (Throwable e) {
             showError("VLC could not play this channel.\n" + e.getMessage());
             return;
         }
