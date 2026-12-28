@@ -57,6 +57,7 @@ public class MainActivity extends Activity {
     private Button btnPreviewWatch;
     private Button btnPreviewFavorite;
     private int previewPosition = -1;
+    private int tvPreviewArmedPosition = -1;
 
     private final List<Channel> allChannels = new ArrayList<>();
     private final List<Channel> filteredChannels = new ArrayList<>();
@@ -197,11 +198,24 @@ public class MainActivity extends Activity {
 
         channelGrid.setOnItemClickListener((parent, view, position, id) -> {
             if (position >= 0 && position < filteredChannels.size()) {
-                startPlayer(position);
+                if (tvLayout) {
+                    if (tvPreviewArmedPosition == position) {
+                        tvPreviewArmedPosition = -1;
+                        startPlayer(position);
+                    } else {
+                        tvPreviewArmedPosition = position;
+                        updateChannelPreview(position);
+                        String meta = previewChannelMeta.getText().toString();
+                        previewChannelMeta.setText(meta + "  ·  Press OK again to watch");
+                    }
+                } else {
+                    startPlayer(position);
+                }
             }
         });
         channelGrid.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (position != previewPosition) tvPreviewArmedPosition = -1;
                 updateChannelPreview(position);
             }
             @Override public void onNothingSelected(AdapterView<?> parent) {

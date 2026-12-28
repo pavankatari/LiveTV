@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.7.0 — 2026-12-28 (guide-first TV selection and alternate playlist copies)
+
+- Android TV channel selection is now preview-first: the first OK arms the
+  focused channel and the next OK opens fullscreen. The preview panel's Watch
+  button remains a direct playback action.
+- If a channel fails, More options or the error panel can find the same channel
+  in another saved playlist and open that copy. Matches use the provider's
+  channel ID when available and fall back to a normalized channel name.
+
+## 3.6.0 — 2026-12-28 (EPG progress and remote-friendly player options)
+
+- Channel cards show the current programme, remaining minutes and EPG progress
+  when guide data is available.
+- Player options use a scrollable two-column tile layout with the current
+  setting shown on each tile, suited to both remote and touch input.
+
 ## 3.5.1 — 2026-12-28 (IPTV player polish; Movies/Series deferred)
 
 - Player options gain an "Audio only" toggle (disables the video track via

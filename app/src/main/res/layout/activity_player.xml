@@ -106,6 +106,20 @@
             android:textSize="16sp"
             android:textStyle="bold"
             android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btnOtherPlaylistCopy"
+            android:layout_width="wrap_content"
+            android:layout_height="42dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_button"
+            android:minWidth="280dp"
+            android:text="Try another playlist copy"
+            android:textAllCaps="false"
+            android:singleLine="true"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:visibility="gone" />
     </LinearLayout>
 
     <TextView

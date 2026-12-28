@@ -133,6 +133,7 @@ public class PlayerActivity extends Activity {
     private boolean useVlcEngine = false;
     private WifiManager.MulticastLock multicastLock;
     private Button btnVlcPlayer;
+    private Button btnOtherPlaylistCopy;
     private Button btnQuickPip;
     private Button btnRotateScreen;
     private Button btnReloadStream;
@@ -227,6 +228,8 @@ public class PlayerActivity extends Activity {
         // VLC/Exo engine toggle moved to the More options menu.
         btnVlcPlayer = findViewById(R.id.btnVlcPlayer);
         btnVlcPlayer.setOnClickListener(v -> launchVlcPlayer());
+        btnOtherPlaylistCopy = findViewById(R.id.btnOtherPlaylistCopy);
+        if (btnOtherPlaylistCopy != null) btnOtherPlaylistCopy.setOnClickListener(v -> showOtherPlaylistCopies());
 
         Button btnPrevChannel = findViewById(R.id.btnPrevChannel);
         Button btnNextChannel = findViewById(R.id.btnNextChannel);
@@ -658,13 +661,14 @@ public class PlayerActivity extends Activity {
         String[] labels = {"Guide", "Audio track", "Video track", "Subtitles", "Video quality", "Aspect ratio",
                 "Playback speed", statsVisible ? "Playback stats · On" : "Playback stats · Off", timer,
                 "Picture in picture", "Screen rotation", "Reload stream", "Capture frame", "Share channel",
-                useVlcEngine ? "Engine · VLC" : "Engine · ExoPlayer", audioOnly ? "Audio only · On" : "Audio only · Off"};
+                useVlcEngine ? "Engine · VLC" : "Engine · ExoPlayer", audioOnly ? "Audio only · On" : "Audio only · Off",
+                "Other playlist copy"};
         String[] details = {playlist.size() + " channels", "Choose language", "Choose resolution",
                 "Choose or disable", Prefs.getVideoQuality(this).toUpperCase(Locale.US),
                 Prefs.getAspectRatio(this).toUpperCase(Locale.US), speed,
                 "Codec and buffer details", "Power-off timer", "Mini player", rotationLabel(Prefs.getRotationMode(this)),
                 "Reconnect current channel", "Save current frame", "Send channel link", "Switch decoder",
-                "Disable video playback"};
+                "Disable video playback", "Find same channel elsewhere"};
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(false);
@@ -732,7 +736,74 @@ public class PlayerActivity extends Activity {
         else if (which == 14) {
             useVlcEngine = !useVlcEngine;
             if (!playlist.isEmpty()) loadCurrentChannel();
-        } else toggleAudioOnly();
+        } else if (which == 15) toggleAudioOnly();
+        else showOtherPlaylistCopies();
+    }
+
+    private void showOtherPlaylistCopies() {
+        if (playlist.isEmpty() || index < 0 || index >= playlist.size()) return;
+        Channel current = playlist.get(index);
+        Toast.makeText(this, "Checking your other playlists…", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            List<Channel> all = PlaylistStore.loadChannels(this);
+            ArrayList<Channel> matches = new ArrayList<>();
+            String normalizedName = normalizeChannelName(current.name);
+            for (Channel candidate : all) {
+                if (candidate.url.equals(current.url)) continue;
+                if (candidate.sourceId.equals(current.sourceId)) continue;
+                boolean sameId = !current.tvgId.isEmpty() && current.tvgId.equalsIgnoreCase(candidate.tvgId);
+                boolean sameName = !normalizedName.isEmpty()
+                        && normalizedName.equals(normalizeChannelName(candidate.name));
+                if (sameId || sameName) matches.add(candidate);
+            }
+            matches.sort((left, right) -> {
+                int sourceOrder = left.sourceName.compareToIgnoreCase(right.sourceName);
+                return sourceOrder != 0 ? sourceOrder : left.name.compareToIgnoreCase(right.name);
+            });
+            handler.post(() -> {
+                if (isFinishing()) return;
+                if (matches.isEmpty()) {
+                    Toast.makeText(this, "No matching channel copy found in other playlists",
+                            Toast.LENGTH_LONG).show();
+                    return;
+                }
+                String[] labels = new String[matches.size()];
+                for (int i = 0; i < matches.size(); i++) {
+                    Channel candidate = matches.get(i);
+                    String source = candidate.sourceName.isEmpty() ? "Other playlist" : candidate.sourceName;
+                    String group = candidate.group.isEmpty() ? "" : " · " + candidate.group;
+                    labels[i] = candidate.name + "\n" + source + group;
+                }
+                new AlertDialog.Builder(this).setTitle("Try another playlist copy")
+                        .setItems(labels, (dialog, which) -> playPlaylistCopy(matches.get(which), all))
+                        .setNegativeButton("Cancel", null).show();
+            });
+        }).start();
+    }
+
+    private String normalizeChannelName(String name) {
+        if (name == null) return "";
+        return name.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", "");
+    }
+
+    private void playPlaylistCopy(Channel channel, List<Channel> all) {
+        int sourceIndex = 0;
+        boolean found = false;
+        for (Channel candidate : all) {
+            if (!channel.sourceId.equals(candidate.sourceId)) continue;
+            if (channel.url.equals(candidate.url)) { found = true; break; }
+            sourceIndex++;
+        }
+        if (!found) {
+            Toast.makeText(this, "That playlist copy is no longer available", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent intent = new Intent(this, PlayerActivity.class);
+        intent.putExtra(EXTRA_MODE, ChannelFilter.MODE_ALL);
+        intent.putExtra(EXTRA_INDEX, sourceIndex);
+        intent.putExtra(EXTRA_SOURCE_ID, channel.sourceId);
+        startActivity(intent);
+        finish();
     }
 
     private int dp(int value) {
@@ -1852,6 +1923,10 @@ public class PlayerActivity extends Activity {
         }
         if (btnVlcPlayer != null) {
             btnVlcPlayer.setVisibility(!playlist.isEmpty() ? View.VISIBLE : View.GONE);
+        }
+        if (btnOtherPlaylistCopy != null) {
+            btnOtherPlaylistCopy.setVisibility(PlaylistStore.getSources(this).size() > 1
+                    ? View.VISIBLE : View.GONE);
         }
     }
 
