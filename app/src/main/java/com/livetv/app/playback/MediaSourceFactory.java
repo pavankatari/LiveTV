@@ -6,6 +6,7 @@ import android.util.Base64;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.datasource.DataSource;
+import androidx.media3.datasource.DataSpec;
 import androidx.media3.datasource.UdpDataSource;
 import androidx.media3.exoplayer.dash.DashMediaSource;
 import androidx.media3.exoplayer.drm.DefaultDrmSessionManager;
@@ -21,6 +22,10 @@ import com.livetv.app.model.Channel;
 
 import org.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -56,7 +61,11 @@ public final class MediaSourceFactory {
                     .createMediaSource(item);
         }
         if (kind == KIND_DASH) {
-            return applyDrm(new DashMediaSource.Factory(dataSource), channel)
+            DataSource.Factory dashSource = dataSource;
+            if (isClearkey(channel)) {
+                dashSource = new ManifestRewriteFactory(dashSource);
+            }
+            return applyDrm(new DashMediaSource.Factory(dashSource), channel)
                     .createMediaSource(item);
         }
         if (kind == KIND_SS) {
@@ -210,5 +219,91 @@ public final class MediaSourceFactory {
     private static String base64Url(byte[] bytes) {
         return Base64.encodeToString(bytes,
                 Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+    }
+
+    private static boolean isClearkey(Channel channel) {
+        String type = channel.drmType == null ? "" : channel.drmType.toLowerCase(Locale.US);
+        return type.contains("clearkey");
+    }
+
+    private static byte[] readAllBytes(InputStream input) throws IOException {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int read;
+        while ((read = input.read(buffer)) != -1) {
+            output.write(buffer, 0, read);
+        }
+        return output.toByteArray();
+    }
+
+    /**
+     * Some providers (e.g. Broadpeak/Jio) pack DASH with a Widevine
+     * ContentProtection scheme but serve ClearKey licenses whose keys decrypt
+     * the same CENC segments. Rewriting the scheme UUID in the manifest to
+     * ClearKey lets Media3 match it with the playlist's ClearKey license URL
+     * (the same trick FFmpeg-based players effectively use).
+     */
+    private static final class ManifestRewriteFactory implements DataSource.Factory {
+        private final DataSource.Factory delegate;
+
+        ManifestRewriteFactory(DataSource.Factory delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public DataSource createDataSource() {
+            return new ManifestRewriteDataSource(delegate.createDataSource());
+        }
+    }
+
+    private static final class ManifestRewriteDataSource implements DataSource {
+        private final DataSource delegate;
+        private InputStream stream;
+        private Uri uri;
+
+        ManifestRewriteDataSource(DataSource delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public InputStream open(DataSpec dataSpec) throws IOException {
+            InputStream input = delegate.open(dataSpec);
+            uri = dataSpec.uri;
+            String path = uri.getPath() == null ? "" : uri.getPath().toLowerCase(Locale.US);
+            if (dataSpec.position == 0 && path.contains(".mpd")) {
+                byte[] bytes = readAllBytes(input);
+                input.close();
+                String text = new String(bytes, StandardCharsets.UTF_8);
+                String rewritten = text
+                        .replaceAll("(?i)EDEF8BA9-79D6-4ACE-A3C8-27DCD51D21ED",
+                                "1077efec-c0b2-4d02-ace3-3c1e52e2fb4b")
+                        .replaceAll("(?i)9A04F079-9840-4286-AB92-E65BE0885F5E",
+                                "1077efec-c0b2-4d02-ace3-3c1e52e2fb4b");
+                stream = new ByteArrayInputStream(rewritten.getBytes(StandardCharsets.UTF_8));
+            } else {
+                stream = input;
+            }
+            return stream;
+        }
+
+        @Override
+        public int read(byte[] buffer, int offset, int length) throws IOException {
+            return stream.read(buffer, offset, length);
+        }
+
+        @Override
+        public Uri getUri() {
+            return uri;
+        }
+
+        @Override
+        public void close() throws IOException {
+            try {
+                if (stream != null) stream.close();
+            } finally {
+                stream = null;
+                delegate.close();
+            }
+        }
     }
 }

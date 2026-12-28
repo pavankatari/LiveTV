@@ -444,6 +444,18 @@ public class PlayerActivity extends Activity {
     }
 
     private void startVlcChannel(Channel channel) {
+        boolean drmChannel = (channel.drmLicenseKey != null && !channel.drmLicenseKey.isEmpty())
+                || (channel.drmType != null && !channel.drmType.isEmpty());
+        if (drmChannel) {
+            // VLC/FFmpeg here has no ClearKey/Widevine keys for this channel;
+            // feeding it encrypted segments only shows green scrambled video.
+            useVlcEngine = false;
+            bufferingProgress.setVisibility(View.GONE);
+            showError("This channel is DRM protected (ClearKey/Widevine). "
+                    + "VLC cannot decrypt it — use the ExoPlayer engine "
+                    + "(More options → ExoPlayer engine).");
+            return;
+        }
         ensureVlc();
         if (vlcPlayer == null || libVlc == null) {
             showError("VLC engine is unavailable on this device.");
@@ -1295,12 +1307,17 @@ public class PlayerActivity extends Activity {
         return advanceSourceAttempt();
     }
 
-    private List<Integer> attemptKinds() {
+    private List<Integer> attemptKinds(Channel channel) {
         List<Integer> kinds = new ArrayList<>();
         int[] order = {initialKind, MediaSourceFactory.alternateKind(initialKind),
                 MediaSourceFactory.KIND_PROGRESSIVE, MediaSourceFactory.KIND_HLS,
                 MediaSourceFactory.KIND_DASH};
+        boolean drm = channel != null
+                && ((channel.drmLicenseKey != null && !channel.drmLicenseKey.isEmpty())
+                || (channel.drmType != null && !channel.drmType.isEmpty()));
         for (int kind : order) {
+            // Encrypted segments can never play as plain progressive media.
+            if (drm && kind == MediaSourceFactory.KIND_PROGRESSIVE) continue;
             if (!kinds.contains(kind)) kinds.add(kind);
         }
         return kinds;
@@ -1310,7 +1327,7 @@ public class PlayerActivity extends Activity {
         if (playlist.isEmpty() || index < 0 || index >= playlist.size()) {
             return false;
         }
-        List<Integer> kinds = attemptKinds();
+        List<Integer> kinds = attemptKinds(playlist.get(index));
         int next = sourceAttempt + 1;
         if (next >= kinds.size() || next >= 5) {
             return false;

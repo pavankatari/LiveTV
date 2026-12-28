@@ -1,5 +1,24 @@
 # Changelog
 
+## 3.2.3 — 2026-12-28 (Broadpeak/Jio ClearKey DASH fix; VLC green-screen guard)
+
+- Root cause from Maa HD (jt.drmlive.net): its Broadpeak MPD declares only a
+  Widevine ContentProtection scheme, while the playlist license is ClearKey
+  (license_key URL serves the same CENC keys; verified live that it answers
+  POST {"kids":[...]} with JWK keys). Media3 would not match a ClearKey
+  license with a Widevine-scheme manifest, so DASH failed, retries fell
+  through to HLS ("does not start with #EXTM3U") and progressive attempts,
+  and VLC showed encrypted segments as green scrambled video.
+- Fix: for ClearKey DASH channels the manifest is now rewritten on the fly
+  (Widevine/PlayReady scheme UUID -> ClearKey UUID) via a wrapping
+  DataSource, so Media3 pairs the manifest with the playlist's ClearKey
+  license URL — the same effective trick FFmpeg-based players use.
+- VLC guard: DRM channels (ClearKey/Widevine license info present) no
+  longer start in the VLC engine; a clear message is shown instead of the
+  green scrambled picture. Use the ExoPlayer engine for such channels.
+- Retry ladder skips progressive for DRM channels (encrypted segments can
+  never play as plain media).
+
 ## 3.2.2 — 2026-12-28 (format probing like OTT Navigator; garble/NPE fixes)
 
 - Root cause found by analyzing the DRMLIVE playlist (1645 channels: 1071
