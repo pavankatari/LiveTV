@@ -1,13 +1,12 @@
 # Changelog
 
+## 3.9.8 — 2026-12-28 (Fix: playlist filter spinner null crash)
+
+- Fixed NullPointerException crash: `playlistFilter` Spinner missing from activity_main_tv.xml caused `setAdapter()` NTP on launch.
+- Root cause: playlistFilter Spinner was dropped during layout rewrite — added back so app launches cleanly.
+- All v3.9.7 features retained: EPG NOW badge, favorite star, health warning badge, premium glass UI, spring focus, PIN lock, Family Mode, Auto Quality, Kids Mode.
+
 ## 3.9.7 — 2026-12-28 (Fix: GridView null crash on launch)
-
-- Fixed NullPointerException crash: `channelGrid` was null in `onCreate()` when calling `setAdapter()`.
-- Root cause: `channelGrid.findViewById()` was missing during the rows-to-GridView refactor — added back so GridView initializes properly on app launch.
-- Channels reliably show on TV home screen via proven GridView layout.
-- All v3.9.6 features retained: EPG NOW badge, favorite star, health warning badge, premium glass UI, spring focus, PIN lock, Family Mode, Auto Quality, Kids Mode.
-
-## 3.9.6 — 2026-12-28 (Fix: channels visible on home - GridView restored)
 
 - Fixed: channel list now appears on TV home screen after rows-based refactor.
 - `buildRows()` now called as safety net in `onResume()` so rows render even if `applyFilter()` timing shifts.
