@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.4.0 — 2026-12-28 (liquid glass UI, smooth transitions, startup channel)
+
+- Real liquid glass: integrated the Liquid-Glass-Android library (MIT,
+  iOS-style backdrop blur + refraction, View-system) and wrapped the player
+  top/bottom panels, the TV preview panel and the phone bottom nav in
+  LiquidGlassView, replacing flat glass drawables there. minSdk raised
+  23 -> 24 for the library.
+- Smooth activity transitions (fade + rise on enter, fade out on exit) for
+  every screen via the app theme.
+- Startup channel (for easy one-tap use, e.g. for elders): pick any channel
+  in Settings → "Startup channel" (searchable picker); with "On open:
+  Startup channel" the app launches straight into that channel. Works with
+  the Activate Playlist source like any other channel. Behavior inspired by
+  the referenced Liquid Glass / Underlay / LastWave UI studies; no code was
+  copied from those projects.
+
 ## 3.3.1 — 2026-12-28 (open app straight into Favorites / last channel)
 
 - New "On open" startup setting in Settings (default: Favorites): when the

@@ -10,7 +10,11 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.Button;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.widget.ArrayAdapter;
 import android.widget.EditText;
+import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -19,6 +23,7 @@ import com.livetv.app.data.Favorites;
 import com.livetv.app.data.HiddenChannels;
 import com.livetv.app.data.PlaylistStore;
 import com.livetv.app.data.Prefs;
+import com.livetv.app.model.Channel;
 import com.livetv.app.model.PlaylistSource;
 import com.livetv.app.util.CrashLogger;
 import com.livetv.app.util.PlaybackLogger;
@@ -29,7 +34,9 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.List;
 import java.util.Set;
 
@@ -43,6 +50,7 @@ public class SettingsActivity extends Activity {
     private Button btnBufferCycle;
     private Button btnTunneling;
     private Button btnStartupCycle;
+    private Button btnStartupChannel;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -66,6 +74,7 @@ public class SettingsActivity extends Activity {
         btnBufferCycle = findViewById(R.id.btnBufferCycle);
         btnTunneling = findViewById(R.id.btnTunneling);
         btnStartupCycle = findViewById(R.id.btnStartupCycle);
+        btnStartupChannel = findViewById(R.id.btnStartupChannel);
         Button btnDeviceMode = findViewById(R.id.btnDeviceMode);
         Button btnCrashLog = findViewById(R.id.btnCrashLog);
         Button btnCopyCrashLog = findViewById(R.id.btnCopyCrashLog);
@@ -127,12 +136,15 @@ public class SettingsActivity extends Activity {
         if (btnStartupCycle != null) {
             btnStartupCycle.setOnClickListener(v -> {
                 String next = nextValue(Prefs.getStartupMode(this),
-                        new String[]{"favorites", "all", "last"});
+                        new String[]{"favorites", "all", "last", "channel"});
                 Prefs.setStartupMode(this, next);
                 updatePlaybackButtons();
                 setStatus("App open ayinappudu " + startupLabel(next)
                         + " kanipistundi. Next launch nunchi apply avuthundi.");
             });
+        }
+        if (btnStartupChannel != null) {
+            btnStartupChannel.setOnClickListener(v -> showStartupChannelPicker());
         }
         btnDeviceMode.setOnClickListener(v -> {
             Intent intent = new Intent(this, ModeSelectActivity.class);
@@ -302,9 +314,74 @@ public class SettingsActivity extends Activity {
         }
     }
 
+    private void showStartupChannelPicker() {
+        new Thread(() -> {
+            final List<Channel> channels = PlaylistStore.loadChannels(this);
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (isFinishing()) return;
+                android.widget.LinearLayout panel = new android.widget.LinearLayout(this);
+                panel.setOrientation(android.widget.LinearLayout.VERTICAL);
+                int pad = Math.round(16 * getResources().getDisplayMetrics().density);
+                panel.setPadding(pad, pad / 2, pad, 0);
+                EditText search = new EditText(this);
+                search.setSingleLine(true);
+                search.setHint("Search channel for app open");
+                search.setTextSize(16f);
+                panel.addView(search, new android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT));
+                ListView list = new ListView(this);
+                panel.addView(list, new android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                        Math.round(420 * getResources().getDisplayMetrics().density)));
+                List<Channel> visible = new ArrayList<>();
+                ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
+                        android.R.layout.simple_list_item_1, new ArrayList<>());
+                list.setAdapter(adapter);
+                Runnable refresh = () -> {
+                    visible.clear();
+                    List<String> names = new ArrayList<>();
+                    String query = search.getText().toString().trim().toLowerCase(Locale.US);
+                    for (Channel channel : channels) {
+                        if (query.isEmpty()
+                                || channel.name.toLowerCase(Locale.US).contains(query)) {
+                            visible.add(channel);
+                            names.add(channel.name);
+                        }
+                    }
+                    adapter.clear();
+                    adapter.addAll(names);
+                    adapter.notifyDataSetChanged();
+                };
+                refresh.run();
+                search.addTextChangedListener(new TextWatcher() {
+                    @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                    @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+                    @Override public void afterTextChanged(Editable s) { refresh.run(); }
+                });
+                final AlertDialog dialog = new AlertDialog.Builder(this)
+                        .setTitle("Startup channel")
+                        .setView(panel)
+                        .setNegativeButton("Cancel", null)
+                        .show();
+                list.setOnItemClickListener((parent, view, position, id) -> {
+                    if (position < 0 || position >= visible.size()) return;
+                    Channel channel = visible.get(position);
+                    Prefs.setStartupChannel(this, channel.url, channel.name, channel.sourceId);
+                    Prefs.setStartupMode(this, "channel");
+                    updatePlaybackButtons();
+                    Toast.makeText(this, "On app open: " + channel.name,
+                            Toast.LENGTH_LONG).show();
+                    dialog.dismiss();
+                });
+            });
+        }).start();
+    }
+
     private String startupLabel(String value) {
         if ("all".equals(value)) return "All channels";
         if ("last".equals(value)) return "Last channel";
+        if ("channel".equals(value)) return "Startup channel";
         return "Favorites";
     }
 
@@ -316,6 +393,10 @@ public class SettingsActivity extends Activity {
                 + (Prefs.isTunnelingEnabled(this) ? "On" : "Off"));
         if (btnStartupCycle != null) {
             btnStartupCycle.setText("On open: " + startupLabel(Prefs.getStartupMode(this)));
+        }
+        if (btnStartupChannel != null) {
+            String name = Prefs.getStartupChannelName(this);
+            btnStartupChannel.setText("Startup channel: " + (name.isEmpty() ? "Not set" : name));
         }
     }
 

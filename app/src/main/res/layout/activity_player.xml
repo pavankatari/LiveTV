@@ -123,7 +123,7 @@
         android:textStyle="bold"
         android:visibility="gone" />
 
-    <LinearLayout
+    <com.example.liquidglass.LiquidGlassView
         android:id="@+id/topInfo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -131,13 +131,23 @@
         android:layout_marginStart="16dp"
         android:layout_marginTop="16dp"
         android:layout_marginEnd="16dp"
-        android:background="@drawable/bg_glass_surface"
         android:elevation="12dp"
+        app:cornerRadius="24dp"
+        app:glassMaterial="regular"
+        app:refractionHeight="10dp"
+        app:bevelWidth="18dp"
+        app:dispersionStrength="0.08"
+        app:sensorHighlight="false">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingStart="18dp"
         android:paddingTop="14dp"
         android:paddingEnd="18dp"
-        android:paddingBottom="14dp">
+        android:paddingBottom="14dp"
+        >
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -217,8 +227,9 @@
             android:textSize="12sp"
             android:visibility="gone" />
     </LinearLayout>
+    </com.example.liquidglass.LiquidGlassView>
 
-    <LinearLayout
+    <com.example.liquidglass.LiquidGlassView
         android:id="@+id/bottomInfo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -226,10 +237,20 @@
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
         android:layout_marginBottom="16dp"
-        android:background="@drawable/bg_glass_surface"
         android:elevation="12dp"
+        app:cornerRadius="24dp"
+        app:glassMaterial="regular"
+        app:refractionHeight="10dp"
+        app:bevelWidth="18dp"
+        app:dispersionStrength="0.08"
+        app:sensorHighlight="false">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="12dp">
+        android:padding="12dp"
+        >
 
         <TextView
             android:id="@+id/nowNextText"
@@ -338,4 +359,5 @@
 
         <!-- Reload / Capture / Share / VLC Engine live in More options -->
     </LinearLayout>
+    </com.example.liquidglass.LiquidGlassView>
 </FrameLayout>

@@ -112,8 +112,8 @@ public class PlayerActivity extends Activity {
     private View errorLayout;
     private TextView errorText;
     private TextView pausedText;
-    private LinearLayout topInfo;
-    private LinearLayout bottomInfo;
+    private View topInfo;
+    private View bottomInfo;
     private View scrimTop;
     private View scrimBottom;
     private TextView channelNameText;

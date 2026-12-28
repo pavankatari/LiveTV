@@ -21,6 +21,9 @@ public final class Prefs {
     private static final String KEY_ASPECT_RATIO = "aspect_ratio";
     private static final String KEY_ROTATION = "rotation_mode";
     private static final String KEY_STARTUP = "startup_mode";
+    private static final String KEY_STARTUP_CHANNEL_URL = "startup_channel_url";
+    private static final String KEY_STARTUP_CHANNEL_NAME = "startup_channel_name";
+    private static final String KEY_STARTUP_CHANNEL_SOURCE = "startup_channel_source";
 
     private Prefs() {}
 
@@ -150,6 +153,29 @@ public final class Prefs {
     public static void setStartupMode(Context context, String value) {
         prefs(context).edit()
                 .putString(KEY_STARTUP, value == null ? "favorites" : value).apply();
+    }
+
+    public static String getStartupChannelUrl(Context context) {
+        String value = prefs(context).getString(KEY_STARTUP_CHANNEL_URL, "");
+        return value == null ? "" : value;
+    }
+
+    public static String getStartupChannelName(Context context) {
+        String value = prefs(context).getString(KEY_STARTUP_CHANNEL_NAME, "");
+        return value == null ? "" : value;
+    }
+
+    public static String getStartupChannelSourceId(Context context) {
+        String value = prefs(context).getString(KEY_STARTUP_CHANNEL_SOURCE, "");
+        return value == null ? "" : value;
+    }
+
+    public static void setStartupChannel(Context context, String url, String name, String sourceId) {
+        prefs(context).edit()
+                .putString(KEY_STARTUP_CHANNEL_URL, url == null ? "" : url)
+                .putString(KEY_STARTUP_CHANNEL_NAME, name == null ? "" : name)
+                .putString(KEY_STARTUP_CHANNEL_SOURCE, sourceId == null ? "" : sourceId)
+                .apply();
     }
 
     public static void setLastChannel(Context context, String url, String name) {

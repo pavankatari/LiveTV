@@ -216,6 +216,17 @@
                 android:textAllCaps="false"
                 android:textColor="#E8F0EF"
                 android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/btnStartupChannel"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_button"
+                android:text="Startup channel: Not set"
+                android:textAllCaps="false"
+                android:textColor="#E8F0EF"
+                android:textSize="14sp" />
         </LinearLayout>
 
         <LinearLayout

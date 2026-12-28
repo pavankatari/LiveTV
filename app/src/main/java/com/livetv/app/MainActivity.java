@@ -71,6 +71,7 @@ public class MainActivity extends Activity {
     private String selectedCategory = ChannelFilter.CATEGORY_ALL;
     private boolean startupApplied;
     private boolean pendingAutoLastChannel;
+    private boolean pendingAutoStartupChannel;
     private long loadedPlaylistModified = -1L;
     private boolean loading;
     private boolean autoRefreshStarted;
@@ -313,6 +314,8 @@ public class MainActivity extends Activity {
                     String startupMode = Prefs.getStartupMode(MainActivity.this);
                     if ("last".equals(startupMode)) {
                         pendingAutoLastChannel = true;
+                    } else if ("channel".equals(startupMode)) {
+                        pendingAutoStartupChannel = true;
                     } else if (!"all".equals(startupMode)
                             && !Favorites.get(MainActivity.this).isEmpty()) {
                         selectedCategory = ChannelFilter.CATEGORY_FAVORITES;
@@ -327,6 +330,9 @@ public class MainActivity extends Activity {
                 if (pendingAutoLastChannel) {
                     pendingAutoLastChannel = false;
                     openLastChannel();
+                } else if (pendingAutoStartupChannel) {
+                    pendingAutoStartupChannel = false;
+                    openStartupChannel();
                 }
             });
         }).start();
@@ -611,6 +617,32 @@ public class MainActivity extends Activity {
                 updateStatus();
             }
         });
+    }
+
+    private void openStartupChannel() {
+        String url = Prefs.getStartupChannelUrl(this);
+        if (url.isEmpty()) return;
+        String sourceId = Prefs.getStartupChannelSourceId(this);
+        for (int i = 0; i < allChannels.size(); i++) {
+            Channel channel = allChannels.get(i);
+            if (url.equals(channel.url)
+                    && (sourceId.isEmpty() || sourceId.equals(channel.sourceId))) {
+                int sourceIndex = i;
+                if (!sourceId.isEmpty()) {
+                    sourceIndex = 0;
+                    for (int j = 0; j < i; j++) {
+                        if (sourceId.equals(allChannels.get(j).sourceId)) sourceIndex++;
+                    }
+                }
+                Intent intent = new Intent(this, PlayerActivity.class);
+                intent.putExtra(PlayerActivity.EXTRA_MODE, ChannelFilter.MODE_ALL);
+                intent.putExtra(PlayerActivity.EXTRA_INDEX, sourceIndex);
+                intent.putExtra(PlayerActivity.EXTRA_SOURCE_ID, channel.sourceId);
+                startActivity(intent);
+                return;
+            }
+        }
+        Toast.makeText(this, "Startup channel playlist lo ledu", Toast.LENGTH_SHORT).show();
     }
 
     private void openLastChannel() {
