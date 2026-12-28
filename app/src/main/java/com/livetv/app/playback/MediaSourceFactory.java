@@ -298,6 +298,11 @@ public final class MediaSourceFactory {
         }
 
         @Override
+        public void addTransferListener(androidx.media3.datasource.TransferListener transferListener) {
+            delegate.addTransferListener(transferListener);
+        }
+
+        @Override
         public Uri getUri() {
             return uri;
         }
