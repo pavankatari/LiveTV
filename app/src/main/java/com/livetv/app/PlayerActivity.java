@@ -183,6 +183,7 @@ public class PlayerActivity extends Activity {
     private int activeKind = KIND_PROGRESSIVE;
     private boolean disabledAudio = false;
     private boolean disabledVideo = false;
+    private boolean audioOnly;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -566,7 +567,8 @@ public class PlayerActivity extends Activity {
                     bufferingProgress.setVisibility(View.VISIBLE);
                     playbackStatusText.setText("CONNECTING · "
                             + MediaSourceFactory.formatName(activeKind)
-                            + " · " + (sourceAttempt + 1) + "/5");
+                            + " · " + (sourceAttempt + 1) + "/5"
+                            + (player != null ? " · " + player.getBufferedPercentage() + "%" : ""));
                 } else {
                     bufferingProgress.setVisibility(View.GONE);
                 }
@@ -656,7 +658,8 @@ public class PlayerActivity extends Activity {
                 "Picture in picture",
                 "Screen rotation · " + rotationLabel(Prefs.getRotationMode(this)),
                 "Reload stream", "Capture frame", "Share channel",
-                useVlcEngine ? "ExoPlayer engine" : "VLC Engine"};
+                useVlcEngine ? "ExoPlayer engine" : "VLC Engine",
+                audioOnly ? "Audio only: On" : "Audio only: Off"};
         new AlertDialog.Builder(this)
                 .setTitle("Player options")
                 .setItems(options, (dialog, which) -> {
@@ -674,9 +677,11 @@ public class PlayerActivity extends Activity {
                     else if (which == 11) reloadStream();
                     else if (which == 12) captureFrame();
                     else if (which == 13) shareChannel();
-                    else {
+                    else if (which == 14) {
                         useVlcEngine = !useVlcEngine;
                         if (!playlist.isEmpty()) loadCurrentChannel();
+                    } else {
+                        toggleAudioOnly();
                     }
                 }).show();
     }
@@ -823,6 +828,19 @@ public class PlayerActivity extends Activity {
             Toast.makeText(this, "Capture failed: " + error.getMessage(),
                     Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void toggleAudioOnly() {
+        audioOnly = !audioOnly;
+        if (trackSelector != null) {
+            try {
+                trackSelector.setParameters(trackSelector.buildUponParameters()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, audioOnly));
+            } catch (Exception ignored) {
+            }
+        }
+        Toast.makeText(this, audioOnly ? "Audio only on" : "Audio only off",
+                Toast.LENGTH_SHORT).show();
     }
 
     private void enterPictureInPicture() {

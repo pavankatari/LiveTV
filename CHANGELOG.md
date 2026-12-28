@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.5.1 — 2026-12-28 (IPTV player polish; Movies/Series deferred)
+
+- Player options gain an "Audio only" toggle (disables the video track via
+  the track selector) for music/news channels and bandwidth saving.
+- Buffering status now shows the buffered percentage next to the format
+  and attempt number, so a slow channel shows progress instead of a
+  bare spinner.
+- The unfinished Movies/Series experiment from the previous session was
+  removed again to keep the app clean; Movies & Series remain a recorded
+  future idea (legal/user catalogs only).
+
 ## 3.5.0 — 2026-12-28 (categorized settings, reliable in-app update download, compact player)
 
 - Settings reorganized into category sub-menus (Playlists, Playback,
