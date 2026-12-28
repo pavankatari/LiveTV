@@ -74,5 +74,37 @@
             android:name=".PlaylistsActivity"
             android:configChanges="keyboardHidden|orientation|screenSize"
             android:exported="false" />
+        <activity
+            android:name=".PlaylistsSettingsActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:exported="false" />
+        <activity
+            android:name=".PlaybackSettingsActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:exported="false" />
+        <activity
+            android:name=".VideoSettingsActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:exported="false" />
+        <activity
+            android:name=".AudioSettingsActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:exported="false" />
+        <activity
+            android:name=".UpdatesSettingsActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:exported="false" />
+        <activity
+            android:name=".CrashLogsSettingsActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:exported="false" />
+        <activity
+            android:name=".AppSettingsActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:exported="false" />
+        <activity
+            android:name=".StartupChannelPickerActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:exported="false" />
     </application>
 </manifest>

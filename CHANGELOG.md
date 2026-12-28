@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.7.1 — 2026-12-28 (TV focus polish, auto updater, one-click playback, compact player, Glide caching, categorized settings)
+
+- Android TV navigation & focus: all focusable items (channel cards, tabs, buttons, category chips) now show a clear focus indicator — thicker accent2 border highlight plus a subtle scale-up via stateListAnimator — so the remote cursor is unmistakable on every screen.
+- Automatic GitHub updater on startup: update checks now run in the background on app launch (in addition to Settings). A newer release shows a dialog with version + changelog and a "Download & Install" button with a visible percentage progress bar; the APK install intent fires automatically when the download finishes.
+- Simplified TV home & one-click playback: removed the two-step preview/confirm flow. Clicking a channel directly launches playback immediately — no extra Play button screen.
+- Compact video player UI: smaller control icons/buttons, shorter top bar, and reduced channel title text so the overlay blocks less of the video.
+- Local caching for channel icons: replaced the custom logo loader with Glide (disk + memory caching, DiskCacheStrategy.ALL) so channel logos are cached after the first load and UI opens faster on subsequent launches.
+- Categorized settings menu: Settings now opens a category list (Playlists, Playback, Video, Audio, Updates, Crash Logs, App & Data); tapping a category opens a dedicated sub-screen. Playlists are only inside the Playlists sub-menu, not on the main Settings screen.
+
 ## 3.7.0 — 2026-12-28 (guide-first TV selection and alternate playlist copies)
 
 - Android TV channel selection is now preview-first: the first OK arms the

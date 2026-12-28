@@ -25,6 +25,7 @@ public final class Prefs {
     private static final String KEY_STARTUP_CHANNEL_NAME = "startup_channel_name";
     private static final String KEY_STARTUP_CHANNEL_SOURCE = "startup_channel_source";
     private static final String KEY_LAST_UPDATE_CHECK = "last_update_check_ms";
+    private static final String KEY_AUDIO_ONLY_DEFAULT = "audio_only_default";
 
     private Prefs() {}
 
@@ -162,6 +163,14 @@ public final class Prefs {
 
     public static void setLastUpdateCheck(Context context, long value) {
         prefs(context).edit().putLong(KEY_LAST_UPDATE_CHECK, value).apply();
+    }
+
+    public static boolean getAudioOnlyDefault(Context context) {
+        return prefs(context).getBoolean(KEY_AUDIO_ONLY_DEFAULT, false);
+    }
+
+    public static void setAudioOnlyDefault(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_AUDIO_ONLY_DEFAULT, enabled).apply();
     }
 
     public static String getStartupChannelUrl(Context context) {

@@ -49,15 +49,6 @@ public class MainActivity extends Activity {
     private View recentSection;
     private LinearLayout recentChannelsRow;
     private Spinner playlistFilter;
-    private View channelPreviewPanel;
-    private ImageView previewLogo;
-    private TextView previewChannelName;
-    private TextView previewChannelMeta;
-    private TextView previewNowNext;
-    private Button btnPreviewWatch;
-    private Button btnPreviewFavorite;
-    private int previewPosition = -1;
-    private int tvPreviewArmedPosition = -1;
 
     private final List<Channel> allChannels = new ArrayList<>();
     private final List<Channel> filteredChannels = new ArrayList<>();
@@ -96,13 +87,6 @@ public class MainActivity extends Activity {
         playlistFilter = findViewById(R.id.playlistFilter);
         recentSection = findViewById(R.id.recentSection);
         recentChannelsRow = findViewById(R.id.recentChannelsRow);
-        channelPreviewPanel = findViewById(R.id.channelPreviewPanel);
-        previewLogo = findViewById(R.id.previewLogo);
-        previewChannelName = findViewById(R.id.previewChannelName);
-        previewChannelMeta = findViewById(R.id.previewChannelMeta);
-        previewNowNext = findViewById(R.id.previewNowNext);
-        btnPreviewWatch = findViewById(R.id.btnPreviewWatch);
-        btnPreviewFavorite = findViewById(R.id.btnPreviewFavorite);
 
         applyResponsiveCategoryWidth();
 
@@ -198,41 +182,9 @@ public class MainActivity extends Activity {
 
         channelGrid.setOnItemClickListener((parent, view, position, id) -> {
             if (position >= 0 && position < filteredChannels.size()) {
-                if (tvLayout) {
-                    if (tvPreviewArmedPosition == position) {
-                        tvPreviewArmedPosition = -1;
-                        startPlayer(position);
-                    } else {
-                        tvPreviewArmedPosition = position;
-                        updateChannelPreview(position);
-                        String meta = previewChannelMeta.getText().toString();
-                        previewChannelMeta.setText(meta + "  ·  Press OK again to watch");
-                    }
-                } else {
-                    startPlayer(position);
-                }
+                startPlayer(position);
             }
         });
-        channelGrid.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                if (position != previewPosition) tvPreviewArmedPosition = -1;
-                updateChannelPreview(position);
-            }
-            @Override public void onNothingSelected(AdapterView<?> parent) {
-                updateChannelPreview(-1);
-            }
-        });
-
-        if (btnPreviewWatch != null) btnPreviewWatch.setOnClickListener(v -> {
-            if (previewPosition >= 0 && previewPosition < filteredChannels.size()) startPlayer(previewPosition);
-        });
-        if (btnPreviewFavorite != null) btnPreviewFavorite.setOnClickListener(v -> {
-            if (previewPosition >= 0 && previewPosition < filteredChannels.size()) {
-                toggleFavorite(filteredChannels.get(previewPosition));
-                updateChannelPreview(previewPosition);
-            }
-        });
-
         channelGrid.setOnItemLongClickListener((parent, view, position, id) -> {
             if (position >= 0 && position < filteredChannels.size()) {
                 toggleFavorite(filteredChannels.get(position));
@@ -252,11 +204,11 @@ public class MainActivity extends Activity {
         });
 
         refreshChannelsAsync();
+        maybeCheckForUpdates();
         if (!Prefs.getEpgUrl(this).isEmpty()) {
             EpgStore.getInstance().ensureLoaded(this, () -> {
                 if (!isFinishing() && channelAdapter != null) {
                     channelAdapter.notifyDataSetChanged();
-                    updateChannelPreview(previewPosition);
                 }
             });
         }
@@ -420,7 +372,6 @@ public class MainActivity extends Activity {
         filteredChannels.addAll(result);
         channelAdapter.notifyDataSetChanged();
         if (channelGrid != null) channelGrid.setSelection(0);
-        updateChannelPreview(filteredChannels.isEmpty() ? -1 : 0);
         renderRecentChannels();
         updateNavigationSelection();
         emptyText.setVisibility(filteredChannels.isEmpty() ? View.VISIBLE : View.GONE);
@@ -444,9 +395,11 @@ public class MainActivity extends Activity {
             chip.setTextColor(selected ? 0xFFFFFFFF : 0xFFAAB4C8);
             chip.setGravity(android.view.Gravity.CENTER);
             chip.setPadding(dp(14), dp(9), dp(14), dp(9));
-            chip.setBackgroundResource(selected
-                    ? R.drawable.bg_category_active : R.drawable.bg_category_inactive);
+            chip.setBackgroundResource(R.drawable.bg_category_chip);
             chip.setFocusable(true);
+            chip.setOnFocusChangeListener((v, focused) -> {
+                chip.setTextColor(focused ? 0xFFFFFFFF : (selected ? 0xFFFFFFFF : 0xFFAAB4C8));
+            });
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             params.setMarginEnd(dp(7));
@@ -484,32 +437,6 @@ public class MainActivity extends Activity {
 
     private int dp(int value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
-    }
-
-    private void updateChannelPreview(int position) {
-        if (channelPreviewPanel == null) return;
-        if (position < 0 || position >= filteredChannels.size()) {
-            previewPosition = -1;
-            channelPreviewPanel.setVisibility(View.INVISIBLE);
-            return;
-        }
-        previewPosition = position;
-        channelPreviewPanel.setVisibility(View.VISIBLE);
-        Channel channel = filteredChannels.get(position);
-        previewChannelName.setText(channel.name);
-        String meta = channel.group == null || channel.group.isEmpty() ? "Live channel" : channel.group;
-        if (channel.sourceName != null && !channel.sourceName.isEmpty()) meta += "  ·  " + channel.sourceName;
-        previewChannelMeta.setText(meta);
-        LogoLoader.getInstance().load(previewLogo.getContext(), channel.logo, previewLogo);
-        EpgStore.NowNext schedule = EpgStore.getInstance().getNowNext(channel);
-        if (schedule == null) {
-            previewNowNext.setText("Programme guide\n\nNo schedule information available for this channel.");
-        } else {
-            previewNowNext.setText("NOW\n" + schedule.nowText + "\n\nNEXT\n" + schedule.nextText);
-        }
-        boolean favorite = Favorites.isFavorite(this, channel);
-        btnPreviewFavorite.setText(favorite ? "★" : "☆");
-        btnPreviewFavorite.setTextColor(favorite ? getColor(R.color.gold) : 0xFFF5F6F8);
     }
 
     private void renderRecentChannels() {

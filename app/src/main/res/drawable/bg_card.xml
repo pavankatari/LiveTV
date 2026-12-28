@@ -5,9 +5,9 @@
             <corners android:radius="20dp" />
             <gradient
                 android:angle="45"
-                android:endColor="#592B6BFF"
-                android:startColor="#8C4A3FF0" />
-            <stroke android:width="2dp" android:color="@color/accent2" />
+                android:endColor="#8C4A3FF0"
+                android:startColor="#592B6BFF" />
+            <stroke android:width="3dp" android:color="@color/accent2" />
         </shape>
     </item>
     <item android:state_pressed="true">

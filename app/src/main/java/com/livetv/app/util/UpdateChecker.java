@@ -202,7 +202,10 @@ public final class UpdateChecker {
                         if (status == DownloadManager.STATUS_SUCCESSFUL) {
                             dialog.dismiss();
                             Uri uri = manager.getUriForDownloadedFile(downloadId);
-                            if (uri != null) showInstallDialog(activity, release, uri);
+                            if (uri != null) {
+                                // Auto-trigger install once download finishes
+                                installDownloadedApk(activity, uri);
+                            }
                             return;
                         }
                         if (status == DownloadManager.STATUS_FAILED) {
@@ -232,16 +235,6 @@ public final class UpdateChecker {
             }
         };
         handler.post(poll);
-    }
-
-    private static void showInstallDialog(Activity activity, Release release, Uri uri) {
-        if (activity.isFinishing()) return;
-        new AlertDialog.Builder(activity)
-                .setTitle("Update downloaded")
-                .setMessage("LiveTV " + release.versionName + " ready to install.")
-                .setNegativeButton("Later", null)
-                .setPositiveButton("Install now", (d, w) -> installDownloadedApk(activity, uri))
-                .show();
     }
 
     public static void installDownloadedApk(Context context, Uri uri) {
