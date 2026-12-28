@@ -65,6 +65,7 @@ public class MainActivity extends Activity {
     private Button navFavorites;
     private Button navGuide;
     private Button navPlaylists;
+    private Button btnMovies; // Future: Movies button
 
     // Data
     private final List<Channel> allChannels = new ArrayList<>();
@@ -139,6 +140,7 @@ public class MainActivity extends Activity {
         navFavorites = safeFindViewById(R.id.navFavorites);
         navGuide = safeFindViewById(R.id.navGuide);
         navPlaylists = safeFindViewById(R.id.navPlaylists);
+        btnMovies = safeFindViewById(R.id.btnMovies);
     }
 
     @SuppressWarnings("unchecked")
@@ -168,6 +170,8 @@ public class MainActivity extends Activity {
             navGuide.setOnClickListener(v -> startActivity(new Intent(this, GuideActivity.class)));
         if (navPlaylists != null)
             navPlaylists.setOnClickListener(v -> openPlaylists());
+        if (btnMovies != null)
+            btnMovies.setOnClickListener(v -> openMovies());
         if (btnPreviewWatch != null)
             btnPreviewWatch.setOnClickListener(v -> playPreviewChannel());
     }
