@@ -1,5 +1,23 @@
 # Changelog
 
+## 3.5.0 — 2026-12-28 (categorized settings, reliable in-app update download, compact player)
+
+- Settings reorganized into category sub-menus (Playlists, Playback,
+  Video & Audio, App & Data, Updates, Crashes) — only the selected
+  category is shown instead of one long list. Format/tunneling moved to
+  Video & Audio; backup/device-mode under App & Data; update check under
+  Updates; crash tools under Crashes.
+- Update download rebuilt on the system DownloadManager with an in-app
+  progress dialog polling real downloaded/total MB every 700ms, so progress
+  is always visible; on completion it asks to install directly (no file
+  explorer visit). This fixes the stuck/invisible download on TV.
+- Player is more compact: smaller deck buttons and text, smaller top
+  panel padding/title, subtler info line.
+- Channel icons now persist in internal storage (files/logos) instead of
+  cache dir, so startup stays fast across reboots.
+- Direct playback unchanged: one click/OK on a channel plays it (TV focus
+  starts on the channel list).
+
 ## 3.4.5 — 2026-12-28 (TV row layout everywhere; player D-pad focus fix)
 
 - TV channel list now always uses proper list rows (number, logo, name,

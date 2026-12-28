@@ -6,10 +6,12 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.Button;
+import android.widget.ScrollView;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.widget.ArrayAdapter;
@@ -52,6 +54,15 @@ public class SettingsActivity extends Activity {
     private Button btnTunneling;
     private Button btnStartupCycle;
     private Button btnStartupChannel;
+    private View sectionPlaylists;
+    private View sectionPlayback;
+    private View sectionVideoAudio;
+    private View sectionApp;
+    private View groupData;
+    private View groupCrashes;
+    private View groupUpdates;
+    private ScrollView settingsScroll;
+    private Button[] categoryButtons;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -77,6 +88,28 @@ public class SettingsActivity extends Activity {
         btnTunneling = findViewById(R.id.btnTunneling);
         btnStartupCycle = findViewById(R.id.btnStartupCycle);
         btnStartupChannel = findViewById(R.id.btnStartupChannel);
+        sectionPlaylists = findViewById(R.id.sectionPlaylists);
+        sectionPlayback = findViewById(R.id.sectionPlayback);
+        sectionVideoAudio = findViewById(R.id.sectionVideoAudio);
+        sectionApp = findViewById(R.id.sectionApp);
+        groupData = findViewById(R.id.groupData);
+        groupCrashes = findViewById(R.id.groupCrashes);
+        groupUpdates = findViewById(R.id.groupUpdates);
+        settingsScroll = findViewById(R.id.settingsScroll);
+        Button[] catButtons = {
+                findViewById(R.id.catPlaylists), findViewById(R.id.catPlayback),
+                findViewById(R.id.catVideoAudio), findViewById(R.id.catData),
+                findViewById(R.id.catUpdates), findViewById(R.id.catCrashes)};
+        String[] cats = {"playlists", "playback", "video", "data", "updates", "crashes"};
+        categoryButtons = catButtons;
+        for (int i = 0; i < catButtons.length; i++) {
+            Button button = catButtons[i];
+            if (button != null) {
+                button.setTag(cats[i]);
+                button.setOnClickListener(v -> showCategory((String) v.getTag()));
+            }
+        }
+        showCategory("playlists");
         Button btnDeviceMode = findViewById(R.id.btnDeviceMode);
         Button btnCrashLog = findViewById(R.id.btnCrashLog);
         Button btnCopyCrashLog = findViewById(R.id.btnCopyCrashLog);
@@ -411,6 +444,39 @@ public class SettingsActivity extends Activity {
         if ("last".equals(value)) return "Last channel";
         if ("channel".equals(value)) return "Startup channel";
         return "Favorites";
+    }
+
+    private void showCategory(String category) {
+        boolean playlists = "playlists".equals(category);
+        boolean playback = "playback".equals(category);
+        boolean video = "video".equals(category);
+        boolean data = "data".equals(category);
+        boolean updates = "updates".equals(category);
+        boolean crashes = "crashes".equals(category);
+        if (sectionPlaylists != null) {
+            sectionPlaylists.setVisibility(playlists ? View.VISIBLE : View.GONE);
+        }
+        if (sectionPlayback != null) {
+            sectionPlayback.setVisibility(playback ? View.VISIBLE : View.GONE);
+        }
+        if (sectionVideoAudio != null) {
+            sectionVideoAudio.setVisibility(video ? View.VISIBLE : View.GONE);
+        }
+        if (sectionApp != null) {
+            sectionApp.setVisibility(data || updates || crashes ? View.VISIBLE : View.GONE);
+        }
+        if (groupData != null) groupData.setVisibility(data ? View.VISIBLE : View.GONE);
+        if (groupCrashes != null) groupCrashes.setVisibility(crashes ? View.VISIBLE : View.GONE);
+        if (groupUpdates != null) groupUpdates.setVisibility(updates ? View.VISIBLE : View.GONE);
+        if (categoryButtons != null) {
+            for (Button button : categoryButtons) {
+                if (button != null) {
+                    button.setTextColor(category.equals(button.getTag())
+                            ? 0xFF22D3EE : 0xFFE8F0EF);
+                }
+            }
+        }
+        if (settingsScroll != null) settingsScroll.scrollTo(0, 0);
     }
 
     private void updatePlaybackButtons() {

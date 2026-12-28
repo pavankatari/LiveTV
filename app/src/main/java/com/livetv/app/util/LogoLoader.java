@@ -128,7 +128,7 @@ public final class LogoLoader {
     private void initDisk(Context context) {
         if (diskDir != null || context == null) return;
         try {
-            File dir = new File(context.getCacheDir(), "logos");
+            File dir = new File(context.getFilesDir(), "logos");
             if (!dir.exists()) dir.mkdirs();
             diskDir = dir;
         } catch (Exception ignored) {
