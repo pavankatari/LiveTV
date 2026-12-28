@@ -565,7 +565,8 @@ public class PlayerActivity extends Activity {
                     hasRenderedFirstFrame = false;
                     bufferingProgress.setVisibility(View.VISIBLE);
                     playbackStatusText.setText("CONNECTING · "
-                            + MediaSourceFactory.formatName(activeKind));
+                            + MediaSourceFactory.formatName(activeKind)
+                            + " · " + (sourceAttempt + 1) + "/5");
                 } else {
                     bufferingProgress.setVisibility(View.GONE);
                 }
@@ -1340,7 +1341,8 @@ public class PlayerActivity extends Activity {
         }
         List<Integer> kinds = attemptKinds(playlist.get(index));
         int next = sourceAttempt + 1;
-        if (next >= 5 || (next >= kinds.size() && kinds.size() > 1)) {
+        int maxAttempts = kinds.size() == 1 ? 3 : 5;
+        if (next >= maxAttempts || (next >= kinds.size() && kinds.size() > 1)) {
             return false;
         }
         sourceAttempt = next;

@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.2.6 — 2026-12-28 (segment URL base fix; no more endless loading)
+
+- Maa HD on 3.2.5 sat in "CONNECTING · DASH" forever: the manifest-rewrite
+  DataSource reported the pre-redirect MPD URI, so ExoPlayer resolved
+  relative segment URLs against the wrong host instead of the CDN that
+  served the manifest (jt.drmlive.net 302s to the Jio CDN). The wrapper now
+  reports the delegate's final (post-redirect) URI.
+- DRM channels retry at most 3 attempts instead of 5, so a hanging channel
+  fails visibly instead of loading forever; the connecting status now also
+  shows the attempt number (e.g. "CONNECTING · DASH · 2/5").
+
 ## 3.2.5 — 2026-12-28 (DRM retry honesty + fetch diagnostics)
 
 - DRM channels now retry only with their real container (different

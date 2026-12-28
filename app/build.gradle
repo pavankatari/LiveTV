@@ -14,8 +14,8 @@ android {
         applicationId "com.livetv.app"
         minSdk 23
         targetSdk 34
-        versionCode 38
-        versionName "3.2.5"
+        versionCode 39
+        versionName "3.2.6"
     }
 
     buildTypes {

@@ -394,7 +394,10 @@ public final class MediaSourceFactory {
         @Override
         public long open(DataSpec dataSpec) throws IOException {
             long opened = delegate.open(dataSpec);
-            uri = dataSpec.uri;
+            // Use the final (post-redirect) URI so relative segment URLs in
+            // the manifest resolve against the CDN that served the MPD.
+            Uri finalUri = delegate.getUri();
+            uri = finalUri != null ? finalUri : dataSpec.uri;
             String path = uri.getPath() == null ? "" : uri.getPath().toLowerCase(Locale.US);
             if (dataSpec.position == 0 && path.contains(".mpd")) {
                 ByteArrayOutputStream output = new ByteArrayOutputStream();
