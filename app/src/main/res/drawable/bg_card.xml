@@ -1,23 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
-        <shape android:shape="rectangle">
-            <corners android:radius="20dp" />
-            <gradient
-                android:angle="45"
-                android:endColor="#8C4A3FF0"
-                android:startColor="#592B6BFF" />
-            <stroke android:width="3dp" android:color="@color/accent2" />
-        </shape>
+        <layer-list>
+            <!-- Outer glow -->
+            <shape android:shape="rectangle">
+                <corners android:radius="24dp" />
+                <gradient
+                    android:angle="45"
+                    android:endColor="#4422D3EE"
+                    android:startColor="#448B7CFF" />
+            </shape>
+            <!-- Inner card -->
+            <shape android:shape="rectangle">
+                <corners android:radius="20dp" />
+                <gradient
+                    android:angle="45"
+                    android:endColor="#1C2A3A"
+                    android:startColor="#12182A" />
+                <stroke android:width="2dp" android:color="@color/accent" />
+            </shape>
+        </layer-list>
     </item>
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
             <corners android:radius="20dp" />
             <gradient
                 android:angle="45"
-                android:endColor="#401B2340"
-                android:startColor="#734A3FF0" />
-            <stroke android:width="1dp" android:color="@color/accent" />
+                android:endColor="#0F1724"
+                android:startColor="#0B0F1A" />
+            <stroke android:width="2dp" android:color="@color/accent_violet" />
         </shape>
     </item>
     <item>
@@ -25,9 +36,9 @@
             <corners android:radius="20dp" />
             <gradient
                 android:angle="45"
-                android:endColor="#26121828"
-                android:startColor="#3D232B45" />
-            <stroke android:width="1dp" android:color="#4DFFFFFF" />
+                android:endColor="#0B0F1A"
+                android:startColor="#0A0C14" />
+            <stroke android:width="1dp" android:color="#2A3344" />
         </shape>
     </item>
 </selector>

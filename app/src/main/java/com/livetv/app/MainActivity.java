@@ -164,7 +164,6 @@ public class MainActivity extends Activity {
             });
         }
         if (tvLayout) {
-            rowsContainer.post(() -> buildRows());
             rowsContainer.post(() -> {
                 if (rowsContainer.getChildCount() > 0) {
                     View firstRow = rowsContainer.getChildAt(0);
@@ -347,6 +346,9 @@ public class MainActivity extends Activity {
         updateNavigationSelection();
         emptyText.setVisibility(filteredChannels.isEmpty() ? View.VISIBLE : View.GONE);
         updateStatus();
+        if ("tv".equals(Prefs.getDeviceMode(this))) {
+            buildRows();
+        }
     }
 
     private void renderCategories() {

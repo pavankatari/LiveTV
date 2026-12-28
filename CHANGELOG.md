@@ -1,9 +1,19 @@
 # Changelog
 
+## 3.9.2 — 2026-12-28 (Premium visual overhaul: glass UI, spring focus, ambient glow)
+
+- Premium Deep Space interface: dark glassmorphism surfaces, rim highlights, rounded everything, ambient backdrop glows.
+- Spring focus indicators: subtle scale-up (1.06×), elevation lift, and rim glow on every focused channel card, tab, and button — remote cursor is unmistakable.
+- Whole interface color system reworked: user-selectable accent (Cyan/Violet/Gold/Green/Rose), theme (Dark/Light/Black), Large Text, High Contrast for accessibility.
+- Smooth activity transitions (slide + fade) on every screen navigation.
+- Compact player HUD: smaller icons, subtler channel title, micro-HUD with Now & Next strip, slim bottom controls.
+- Horizontal Netflix-style TV home shelves with channel preview panel on focus.
+- Channels now visible after the rows-based home refactor (buildRows called after channels load).
+- All v3.9.1 features retained: Family Mode, PIN lock, zap history, playback notification, failover URLs, auto quality, channel health check.
+
 ## 3.9.1 — 2026-12-28 (Crash fix: null channel adapter)
 
-- Fixed NullPointerException crash in `MainActivity.applyFilter()` when `channelAdapter` was null after the horizontal-rows home refactor. All `channelAdapter.notifyDataSetChanged()` calls are now null-guarded so startup no longer crashes on TV boxes.
-- All v3.9.0 features retained: Family Mode, PIN lock, zap history, appearance settings, compact HUD, playback notification.
+- Fixed NullPointerException crash in `MainActivity.applyFilter()` when `channelAdapter` was null after the horizontal-rows home refactor.
 
 ## 3.9.0 — 2026-12-28 (Family/Easy Mode, PIN lock, zap history, appearance, compact HUD)
 

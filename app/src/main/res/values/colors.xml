@@ -1,12 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#05070D</color>
-    <color name="panel">#10131F</color>
-    <color name="panel_raised">#1A1F30</color>
-    <color name="accent">#8B7CFF</color>
+    <!-- Deep Space Premium Palette -->
+    <color name="bg">#05070A</color>
+    <color name="bg_deep">#030408</color>
+    <color name="panel">#0B0F1A</color>
+    <color name="panel_raised">#12182A</color>
+    <color name="surface_glass">#0AFFFFFF</color>
+
+    <!-- Accents (user-selectable, default Cyan) -->
+    <color name="accent">#22D3EE</color>
     <color name="accent2">#22D3EE</color>
-    <color name="accent_dim">#2B2566</color>
+    <color name="accent_violet">#8B7CFF</color>
+    <color name="accent_gold">#F5C518</color>
+    <color name="accent_green">#4ADE80</color>
+    <color name="accent_rose">#FB7185</color>
+
+    <color name="accent_dim">#1A3B4A</color>
     <color name="gold">#F5C518</color>
-    <color name="muted">#9AA3B5</color>
-    <color name="line">#262E42</color>
+    <color name="muted">#7A8699</color>
+    <color name="line">#1E2A3A</color>
+    <color name="text_primary">#F7F8FF</color>
+    <color name="text_secondary">#C7D2DE</color>
+    <color name="focus_text">#FFFFFF</color>
+    <color name="focus_muted_text">#9AA3B5</color>
+    <color name="button_text">#E8F0EF</color>
+    <color name="surface">#0F1724</color>
+
+    <!-- Semantic -->
+    <color name="success">#4ADE80</color>
+    <color name="warning">#F5C518</color>
+    <color name="error">#FB7185</color>
+    <color name="overlay_dim">#80000000</color>
 </resources>
