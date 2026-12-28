@@ -1,5 +1,23 @@
 # Changelog
 
+## 3.2.4 — 2026-12-28 (own ClearKey fetching; VLC launch guard)
+
+- The Media3-internal ClearKey license request format does not match what
+  the DRMLIVE license servers accept, so Broadpeak/Jio DASH channels (e.g.
+  Maa HD) still failed and fell through to the misleading HLS parser error.
+  The player now fetches ClearKey keys itself before playback: it reads the
+  manifest's default_KID values, POSTs {"kids":["<base64url kid>"]} to the
+  playlist's license URL (verified live against jtck/sling_ck endpoints),
+  caches the JWK response, and feeds it to Media3 via LocalMediaDrmCallback
+  with the ClearKey UUID/provider set. Combined with the 3.2.3 manifest
+  scheme rewrite, DASH DRM now decrypts like in FFmpeg-based players.
+  (Behavioral/protocol-level compatibility implemented clean-room; no code
+  copied from OTT Navigator or TiviMate.)
+- VLC launch guard extended: the standalone VLC Player launch is also
+  blocked for DRM channels with a clear message, so no green scrambled
+  video from either VLC path. RTMP-to-VLC launch now only finishes the
+  player when the VLC screen actually opened.
+
 ## 3.2.3 — 2026-12-28 (Broadpeak/Jio ClearKey DASH fix; VLC green-screen guard)
 
 - Root cause from Maa HD (jt.drmlive.net): its Broadpeak MPD declares only a

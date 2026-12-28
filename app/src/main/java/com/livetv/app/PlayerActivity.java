@@ -1521,8 +1521,7 @@ public class PlayerActivity extends Activity {
             return;
         }
         if (channelUrlLower.startsWith("rtmp://") || channelUrlLower.startsWith("rtmps://")) {
-            launchVlcPlayer();
-            finish();
+            if (launchVlcPlayer()) finish();
             return;
         }
         if (useVlcEngine) {
@@ -1542,12 +1541,18 @@ public class PlayerActivity extends Activity {
         activeKind = initialKind;
         activeUserAgent = effectiveUserAgent(channel);
         usePlainHttp = true;
-        if ("auto".equals(containerPref) && needsProbe(channel)) {
+        if (needsClearkeyFetch(channel)
+                || ("auto".equals(containerPref) && needsProbe(channel))) {
             final Channel probedChannel = channel;
             final int probedIndex = index;
             bufferingProgress.setVisibility(View.VISIBLE);
             new Thread(() -> {
-                Integer kind = probeKind(probedChannel);
+                Integer kind = "auto".equals(Prefs.getContainerPref(this))
+                        && needsProbe(probedChannel) ? probeKind(probedChannel) : null;
+                if (needsClearkeyFetch(probedChannel)) {
+                    MediaSourceFactory.fetchClearkeyKeys(probedChannel,
+                            effectiveUserAgent(probedChannel));
+                }
                 handler.post(() -> {
                     if (isFinishing() || probedIndex != index || playlist.isEmpty()
                             || playlist.get(index) != probedChannel) {
@@ -1572,6 +1577,15 @@ public class PlayerActivity extends Activity {
                 + "\nFormat: " + MediaSourceFactory.formatName(activeKind)
                 + "\nTransport: Media3 HTTP"
                 + "\nUser-Agent source: " + userAgentSource(channel));
+    }
+
+    private boolean needsClearkeyFetch(Channel channel) {
+        if (channel == null || channel.drmType == null || channel.drmLicenseKey == null) {
+            return false;
+        }
+        if (!channel.drmType.toLowerCase(Locale.US).contains("clearkey")) return false;
+        String key = channel.drmLicenseKey.trim();
+        return key.startsWith("http") && !MediaSourceFactory.hasFetchedClearkey(key);
     }
 
     private boolean needsProbe(Channel channel) {
@@ -1748,9 +1762,17 @@ public class PlayerActivity extends Activity {
         }
     }
 
-    private void launchVlcPlayer() {
+    private boolean launchVlcPlayer() {
         if (playlist.isEmpty() || index < 0 || index >= playlist.size()) {
-            return;
+            return false;
+        }
+        Channel channel = playlist.get(index);
+        boolean drmChannel = (channel.drmLicenseKey != null && !channel.drmLicenseKey.isEmpty())
+                || (channel.drmType != null && !channel.drmType.isEmpty());
+        if (drmChannel) {
+            showError("This channel is DRM protected (ClearKey/Widevine). "
+                    + "VLC cannot decrypt it — use the ExoPlayer engine.");
+            return false;
         }
         Intent intent = new Intent(this, VlcPlayerActivity.class);
         intent.putExtra(EXTRA_MODE, mode);
@@ -1759,6 +1781,7 @@ public class PlayerActivity extends Activity {
         intent.putExtra(EXTRA_INDEX, index);
         intent.putExtra(EXTRA_SOURCE_ID, sourceId);
         startActivity(intent);
+        return true;
     }
 
     private void openExternalPlayer() {

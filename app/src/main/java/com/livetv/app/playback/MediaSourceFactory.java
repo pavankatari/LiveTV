@@ -10,6 +10,7 @@ import androidx.media3.datasource.DataSpec;
 import androidx.media3.datasource.UdpDataSource;
 import androidx.media3.exoplayer.dash.DashMediaSource;
 import androidx.media3.exoplayer.drm.DefaultDrmSessionManager;
+import androidx.media3.exoplayer.drm.FrameworkMediaDrm;
 import androidx.media3.exoplayer.drm.DrmSessionManagerProvider;
 import androidx.media3.exoplayer.drm.LocalMediaDrmCallback;
 import androidx.media3.exoplayer.hls.HlsMediaSource;
@@ -20,13 +21,19 @@ import androidx.media3.exoplayer.smoothstreaming.SsMediaSource;
 
 import com.livetv.app.model.Channel;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -38,6 +45,9 @@ public final class MediaSourceFactory {
     public static final int KIND_DASH = 2;
     public static final int KIND_PROGRESSIVE = 3;
     public static final int KIND_SS = 4;
+
+    private static final ConcurrentHashMap<String, byte[]> FETCHED_CLEARKEY =
+            new ConcurrentHashMap<>();
 
     private MediaSourceFactory() {}
 
@@ -138,6 +148,7 @@ public final class MediaSourceFactory {
         byte[] response = staticClearKeyResponseBytes(channel);
         if (response == null) return factory;
         DefaultDrmSessionManager manager = new DefaultDrmSessionManager.Builder()
+                .setUuidAndExoMediaDrmProvider(C.CLEARKEY_UUID, FrameworkMediaDrm.DEFAULT_PROVIDER)
                 .build(new LocalMediaDrmCallback(response));
         DrmSessionManagerProvider provider = item -> manager;
         return factory.setDrmSessionManagerProvider(provider);
@@ -148,6 +159,10 @@ public final class MediaSourceFactory {
         String key = channel.drmLicenseKey == null ? "" : channel.drmLicenseKey.trim();
         boolean clearKey = type.contains("clearkey") || (type.isEmpty() && looksLikeStaticClearKey(key));
         if (!clearKey || key.isEmpty()) return null;
+        if (key.startsWith("http")) {
+            byte[] fetched = FETCHED_CLEARKEY.get(key);
+            if (fetched != null) return fetched;
+        }
         try {
             List<String[]> pairs = new ArrayList<>();
             if (key.startsWith("{")) {
@@ -219,6 +234,117 @@ public final class MediaSourceFactory {
     private static String base64Url(byte[] bytes) {
         return Base64.encodeToString(bytes,
                 Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+    }
+
+    public static boolean hasFetchedClearkey(String licenseUrl) {
+        return licenseUrl != null && FETCHED_CLEARKEY.containsKey(licenseUrl);
+    }
+
+    /**
+     * Fetches ClearKey keys the way the license servers expect: POST
+     * {"kids":["<base64url kid>"]} (kids parsed from the manifest's
+     * default_KID attributes) and convert the JWK response into the static
+     * response bytes Media3's LocalMediaDrmCallback wants.
+     */
+    public static byte[] fetchClearkeyKeys(Channel channel, String userAgent) {
+        try {
+            String licenseUrl = channel.drmLicenseKey == null ? "" : channel.drmLicenseKey.trim();
+            if (!licenseUrl.startsWith("http")) return null;
+            byte[] cached = FETCHED_CLEARKEY.get(licenseUrl);
+            if (cached != null) return cached;
+            List<String> kids = new ArrayList<>();
+            try {
+                String manifest = httpText(channel.url, "GET", null, channel, userAgent, 512 * 1024);
+                Matcher matcher = Pattern.compile("(?i)default_KID=\"([^\"]+)\"").matcher(manifest);
+                while (matcher.find()) {
+                    String hex = matcher.group(1).replace("-", "");
+                    if (hex.length() == 32 && isHex(hex)) kids.add(base64Url(hexToBytes(hex)));
+                }
+            } catch (Exception ignored) {
+            }
+            if (kids.isEmpty()) kids.add("");
+            JSONArray kidArray = new JSONArray();
+            for (String kid : kids) kidArray.put(kid);
+            JSONObject request = new JSONObject();
+            request.put("kids", kidArray);
+            String response = httpText(licenseUrl, "POST", request.toString(), channel, userAgent, 128 * 1024);
+            if (response == null || response.trim().isEmpty()) return null;
+            JSONObject object = new JSONObject(response);
+            JSONArray keys = object.optJSONArray("keys");
+            if (keys == null || keys.length() == 0) return null;
+            List<String[]> pairs = new ArrayList<>();
+            for (int i = 0; i < keys.length(); i++) {
+                JSONObject entry = keys.optJSONObject(i);
+                if (entry == null) continue;
+                String kid = entry.optString("kid", "");
+                String key = entry.optString("k", "");
+                if (kid.isEmpty() || key.isEmpty()) continue;
+                pairs.add(new String[]{hexEncode(b64urlDecode(kid)), hexEncode(b64urlDecode(key))});
+            }
+            if (pairs.isEmpty()) return null;
+            byte[] jwk = buildClearKeyJwk(pairs);
+            FETCHED_CLEARKEY.put(licenseUrl, jwk);
+            return jwk;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private static String httpText(String url, String method, String body, Channel channel,
+                                   String userAgent, int maxBytes) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        try {
+            connection.setConnectTimeout(8000);
+            connection.setReadTimeout(8000);
+            connection.setInstanceFollowRedirects(true);
+            connection.setRequestMethod(method);
+            connection.setRequestProperty("User-Agent", userAgent);
+            if (channel.headers != null) {
+                for (java.util.Map.Entry<String, String> entry : channel.headers.entrySet()) {
+                    if (!"User-Agent".equalsIgnoreCase(entry.getKey())) {
+                        connection.setRequestProperty(entry.getKey(), entry.getValue());
+                    }
+                }
+            }
+            if (channel.referer != null && !channel.referer.trim().isEmpty()) {
+                connection.setRequestProperty("Referer", channel.referer.trim());
+            }
+            if (body != null) {
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json");
+                java.io.OutputStream output = connection.getOutputStream();
+                output.write(body.getBytes(StandardCharsets.UTF_8));
+                output.close();
+            }
+            int code = connection.getResponseCode();
+            InputStream input = code >= 400 ? connection.getErrorStream() : connection.getInputStream();
+            if (input == null) return "";
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            int read;
+            int total = 0;
+            while ((read = input.read(buffer)) != -1) {
+                total += read;
+                if (total > maxBytes) break;
+                output.write(buffer, 0, read);
+            }
+            input.close();
+            return new String(output.toByteArray(), StandardCharsets.UTF_8);
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private static byte[] b64urlDecode(String value) {
+        String padded = value.trim();
+        while (padded.length() % 4 != 0) padded += "=";
+        return Base64.decode(padded, Base64.URL_SAFE | Base64.NO_WRAP);
+    }
+
+    private static String hexEncode(byte[] bytes) {
+        StringBuilder out = new StringBuilder();
+        for (byte value : bytes) out.append(String.format(Locale.US, "%02x", value & 0xff));
+        return out.toString();
     }
 
     private static boolean isClearkey(Channel channel) {
