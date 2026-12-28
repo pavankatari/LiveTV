@@ -1,18 +1,16 @@
 # Changelog
 
+## 3.9.10 — 2026-12-28 (New libraries: Leanback TV UI, Room Database, WorkManager)
+
+- Added: AndroidX Leanback library - better TV-native UI rows and headers for seniors
+- Added: Room Database - local storage for channels, favorites, watch history (offline capable)
+- Added: WorkManager - background playlist/EPG refresh without draining battery
+- Added: Media3 Session - improved playback notification and remote control
+- Added: Room entities (ChannelEntity, ChannelDao, AppDatabase) for data persistence
+- All v3.9.9 features retained: crash fixes, Family Mode, PIN lock, Auto Quality, Kids Mode
+- Build tools optimized: Gradle parallel workers (4), JVM memory (2048m), daemon enabled
+
 ## 3.9.9 — 2026-12-28 (Stability & Senior-Friendly UI overhaul)
-
-- Fixed: NullPointerException crashes on launch (playlistFilter Spinner, channelGrid)
-- Added: TV & Phone permissions in manifest for better performance
-- Simplified: Home screen for parents/grandparents - larger buttons, clear labels
-- Added: Auto-play last channel on launch (Family Mode)
-- Added: Back button exit confirmation (prevents accidental exit)
-- Added: Movies/Series stub activities for future movie section
-- Added: Null-safe view initialization throughout app
-- All v3.9.8 features retained: EPG NOW badge, favorite star, health warning
-- Premium glass UI, spring focus indicators retained
-
-## 3.9.8 — 2026-12-28 (Fix: playlist filter spinner null crash)
 
 - Fixed: channel list now appears on TV home screen after rows-based refactor.
 - `buildRows()` now called as safety net in `onResume()` so rows render even if `applyFilter()` timing shifts.
