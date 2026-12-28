@@ -266,29 +266,35 @@ public final class MediaSourceFactory {
         }
 
         @Override
-        public InputStream open(DataSpec dataSpec) throws IOException {
-            InputStream input = delegate.open(dataSpec);
+        public long open(DataSpec dataSpec) throws IOException {
+            long opened = delegate.open(dataSpec);
             uri = dataSpec.uri;
             String path = uri.getPath() == null ? "" : uri.getPath().toLowerCase(Locale.US);
             if (dataSpec.position == 0 && path.contains(".mpd")) {
-                byte[] bytes = readAllBytes(input);
-                input.close();
-                String text = new String(bytes, StandardCharsets.UTF_8);
+                ByteArrayOutputStream output = new ByteArrayOutputStream();
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = delegate.read(buffer, 0, buffer.length)) != -1) {
+                    output.write(buffer, 0, read);
+                }
+                delegate.close();
+                String text = new String(output.toByteArray(), StandardCharsets.UTF_8);
                 String rewritten = text
                         .replaceAll("(?i)EDEF8BA9-79D6-4ACE-A3C8-27DCD51D21ED",
                                 "1077efec-c0b2-4d02-ace3-3c1e52e2fb4b")
                         .replaceAll("(?i)9A04F079-9840-4286-AB92-E65BE0885F5E",
                                 "1077efec-c0b2-4d02-ace3-3c1e52e2fb4b");
-                stream = new ByteArrayInputStream(rewritten.getBytes(StandardCharsets.UTF_8));
-            } else {
-                stream = input;
+                byte[] rewrittenBytes = rewritten.getBytes(StandardCharsets.UTF_8);
+                stream = new ByteArrayInputStream(rewrittenBytes);
+                return rewrittenBytes.length;
             }
-            return stream;
+            return opened;
         }
 
         @Override
         public int read(byte[] buffer, int offset, int length) throws IOException {
-            return stream.read(buffer, offset, length);
+            if (stream != null) return stream.read(buffer, offset, length);
+            return delegate.read(buffer, offset, length);
         }
 
         @Override
