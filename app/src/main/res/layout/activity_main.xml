@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@drawable/bg_home_gradient"
     android:orientation="vertical"
     android:paddingStart="16dp"
     android:paddingTop="14dp"
@@ -21,14 +21,35 @@
             android:layout_weight="1"
             android:orientation="vertical">
 
-            <TextView
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:text="Live TV"
-                android:textColor="#F2F6F4"
-                android:textSize="28sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="Live TV"
+                    android:textColor="#F7F8FF"
+                    android:textSize="30sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="9dp"
+                    android:background="@drawable/bg_badge_accent"
+                    android:paddingStart="9dp"
+                    android:paddingTop="3dp"
+                    android:paddingEnd="9dp"
+                    android:paddingBottom="3dp"
+                    android:text="PREMIUM"
+                    android:textColor="#FFFFFF"
+                    android:textSize="9sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/statusText"
@@ -134,6 +155,12 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
+            <View
+                android:layout_width="4dp"
+                android:layout_height="15dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_badge_accent" />
+
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -195,7 +222,7 @@
             android:id="@+id/channelGrid"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:columnWidth="156dp"
+            android:columnWidth="168dp"
             android:gravity="center_horizontal"
             android:horizontalSpacing="9dp"
             android:listSelector="@null"
@@ -220,7 +247,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:background="@drawable/bg_card"
+        android:background="@drawable/bg_nav_pill"
         android:orientation="horizontal"
         android:padding="5dp">
 
@@ -230,7 +257,7 @@
             android:layout_height="44dp"
             android:layout_weight="1"
             android:background="@drawable/bg_nav_item"
-            android:text="Live"
+            android:text="●  Live"
             android:textAllCaps="false"
             android:textColor="#E8F0EF"
             android:textSize="13sp" />
@@ -241,7 +268,7 @@
             android:layout_height="44dp"
             android:layout_weight="1"
             android:background="@drawable/bg_nav_item"
-            android:text="Favorites"
+            android:text="★  Favorites"
             android:textAllCaps="false"
             android:textColor="#E8F0EF"
             android:textSize="13sp" />
@@ -252,7 +279,7 @@
             android:layout_height="44dp"
             android:layout_weight="1"
             android:background="@drawable/bg_nav_item"
-            android:text="Guide"
+            android:text="▦  Guide"
             android:textAllCaps="false"
             android:textColor="#E8F0EF"
             android:textSize="13sp" />
@@ -263,7 +290,7 @@
             android:layout_height="44dp"
             android:layout_weight="1"
             android:background="@drawable/bg_nav_item"
-            android:text="Sources"
+            android:text="≣  Sources"
             android:textAllCaps="false"
             android:textColor="#E8F0EF"
             android:textSize="13sp" />

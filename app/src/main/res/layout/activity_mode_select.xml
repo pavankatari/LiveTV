@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@drawable/bg_home_gradient"
     android:gravity="center"
     android:orientation="vertical"
     android:padding="24dp">
@@ -10,27 +10,42 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Live TV"
+        android:background="@drawable/bg_badge_accent"
+        android:paddingStart="14dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="6dp"
+        android:text="PREMIUM LIVE TV"
         android:textColor="#FFFFFF"
-        android:textSize="36sp"
+        android:textSize="11sp"
         android:textStyle="bold" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="16dp"
+        android:text="Live TV"
+        android:textColor="#FFFFFF"
+        android:textSize="42sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
         android:text="Select your device type"
         android:textColor="@color/muted"
-        android:textSize="19sp" />
+        android:textSize="18sp" />
 
     <Button
         android:id="@+id/btnPhoneMode"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="36dp"
+        android:layout_marginTop="38dp"
         android:background="@drawable/bg_feature_card"
-        android:minHeight="82dp"
-        android:text="Phone&#10;Touch controls and compact channel grid"
+        android:minHeight="92dp"
+        android:padding="18dp"
+        android:text="📱  Phone\nTouch controls and compact channel grid"
         android:textAllCaps="false"
         android:textColor="#FFFFFF"
         android:textSize="17sp" />
@@ -41,8 +56,9 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:background="@drawable/bg_feature_card"
-        android:minHeight="82dp"
-        android:text="Android TV&#10;D-pad focus and wide channel grid"
+        android:minHeight="92dp"
+        android:padding="18dp"
+        android:text="📺  Android TV\nD-pad focus and wide channel grid"
         android:textAllCaps="false"
         android:textColor="#FFFFFF"
         android:textSize="17sp" />

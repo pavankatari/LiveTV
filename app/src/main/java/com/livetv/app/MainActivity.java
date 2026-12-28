@@ -376,7 +376,7 @@ public class MainActivity extends Activity {
             TextView chip = new TextView(this);
             chip.setText(category);
             chip.setTextSize(13);
-            chip.setTextColor(selected ? 0xFFE4F4EF : 0xFFB8C4C0);
+            chip.setTextColor(selected ? 0xFFFFFFFF : 0xFFAAB4C8);
             chip.setGravity(android.view.Gravity.CENTER);
             chip.setPadding(dp(14), dp(9), dp(14), dp(9));
             chip.setBackgroundResource(selected
@@ -408,12 +408,12 @@ public class MainActivity extends Activity {
         if (live != null) {
             boolean selected = ChannelFilter.CATEGORY_ALL.equals(selectedCategory);
             live.setSelected(selected);
-            live.setTextColor(selected ? getColor(R.color.accent) : 0xFFE8F0EF);
+            live.setTextColor(selected ? getColor(R.color.accent) : 0xFFC6CEDD);
         }
         if (favorites != null) {
             boolean selected = ChannelFilter.CATEGORY_FAVORITES.equals(selectedCategory);
             favorites.setSelected(selected);
-            favorites.setTextColor(selected ? getColor(R.color.accent) : 0xFFE8F0EF);
+            favorites.setTextColor(selected ? getColor(R.color.accent) : 0xFFC6CEDD);
         }
     }
 
@@ -444,7 +444,7 @@ public class MainActivity extends Activity {
         }
         boolean favorite = Favorites.isFavorite(this, channel);
         btnPreviewFavorite.setText(favorite ? "★" : "☆");
-        btnPreviewFavorite.setTextColor(favorite ? getColor(R.color.accent) : 0xFFF5F6F8);
+        btnPreviewFavorite.setTextColor(favorite ? getColor(R.color.gold) : 0xFFF5F6F8);
     }
 
     private void renderRecentChannels() {
@@ -469,7 +469,7 @@ public class MainActivity extends Activity {
 
             ImageView logo = new ImageView(this);
             logo.setLayoutParams(new LinearLayout.LayoutParams(dp(46), dp(46)));
-            logo.setBackgroundResource(R.color.panel_raised);
+            logo.setBackgroundResource(R.drawable.bg_logo_tile);
             logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
             logo.setContentDescription(channel.name + " logo");
             LogoLoader.getInstance().load(channel.logo, logo);
@@ -503,8 +503,8 @@ public class MainActivity extends Activity {
             labels.addView(source);
 
             card.setOnFocusChangeListener((v, focused) -> {
-                title.setTextColor(focused ? 0xFF101319 : 0xFFF5F6F8);
-                source.setTextColor(focused ? 0xFF3B4654 : 0xFFA3A9B4);
+                title.setTextColor(focused ? 0xFFFFFFFF : 0xFFF5F6F8);
+                source.setTextColor(focused ? 0xFFC9D2F2 : 0xFF9AA3B5);
             });
 
             card.setOnClickListener(v -> playRecent(channel));
@@ -548,7 +548,7 @@ public class MainActivity extends Activity {
             String lastName = Prefs.getLastChannelName(this);
             boolean hasLast = !Prefs.getLastChannelUrl(this).isEmpty();
             btnLastChannel.setVisibility(hasLast ? View.VISIBLE : View.GONE);
-            if (hasLast && !lastName.isEmpty()) btnLastChannel.setText("Continue watching  ·  " + lastName);
+            if (hasLast && !lastName.isEmpty()) btnLastChannel.setText("▶  Continue watching  ·  " + lastName);
         }
     }
 

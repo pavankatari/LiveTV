@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@drawable/bg_home_gradient"
     android:gravity="center"
     android:orientation="vertical"
     android:padding="56dp">
@@ -10,9 +10,23 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:background="@drawable/bg_badge_accent"
+        android:paddingStart="16dp"
+        android:paddingTop="7dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="7dp"
+        android:text="PREMIUM LIVE TV"
+        android:textColor="#FFFFFF"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
         android:text="Live TV"
-        android:textColor="#F2F6F4"
-        android:textSize="48sp"
+        android:textColor="#F7F8FF"
+        android:textSize="56sp"
         android:textStyle="bold" />
 
     <TextView
@@ -26,40 +40,42 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="40dp"
+        android:layout_marginTop="42dp"
         android:orientation="horizontal">
 
         <Button
             android:id="@+id/btnPhoneMode"
             android:layout_width="0dp"
-            android:layout_height="156dp"
+            android:layout_height="168dp"
             android:layout_marginEnd="12dp"
             android:layout_weight="1"
             android:background="@drawable/bg_feature_card"
             android:gravity="center"
-            android:text="PHONE\nTouch controls and compact channel grid"
+            android:padding="20dp"
+            android:text="📱  PHONE\nTouch controls and compact channel grid"
             android:textAllCaps="false"
-            android:textColor="#E8F6F1"
-            android:textSize="22sp" />
+            android:textColor="#FFFFFF"
+            android:textSize="23sp" />
 
         <Button
             android:id="@+id/btnTvMode"
             android:layout_width="0dp"
-            android:layout_height="156dp"
+            android:layout_height="168dp"
             android:layout_marginStart="12dp"
             android:layout_weight="1"
             android:background="@drawable/bg_feature_card"
             android:gravity="center"
-            android:text="ANDROID TV\nD-pad focus and wide channel grid"
+            android:padding="20dp"
+            android:text="📺  ANDROID TV\nD-pad focus and wide channel grid"
             android:textAllCaps="false"
-            android:textColor="#E8F6F1"
-            android:textSize="22sp" />
+            android:textColor="#FFFFFF"
+            android:textSize="23sp" />
     </LinearLayout>
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
+        android:layout_marginTop="24dp"
         android:text="Change this later in Settings"
         android:textColor="@color/muted"
         android:textSize="15sp" />

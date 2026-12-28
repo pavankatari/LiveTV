@@ -1,35 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="76dp"
+    android:layout_height="84dp"
     android:background="@drawable/bg_card"
     android:clickable="true"
     android:focusable="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="12dp"
-    android:paddingEnd="8dp">
+    android:paddingStart="14dp"
+    android:paddingEnd="10dp"
+    android:stateListAnimator="@animator/card_focus">
 
     <TextView
         android:id="@+id/channelNumber"
-        android:layout_width="34dp"
+        android:layout_width="36dp"
         android:layout_height="match_parent"
         android:gravity="center"
-        android:textColor="@color/focus_muted_text"
-        android:textSize="13sp" />
+        android:textColor="@color/accent2"
+        android:textSize="14sp"
+        android:textStyle="bold" />
 
     <ImageView
         android:id="@+id/logoImage"
-        android:layout_width="46dp"
-        android:layout_height="46dp"
-        android:background="@color/panel_raised"
+        android:layout_width="58dp"
+        android:layout_height="52dp"
+        android:background="@drawable/bg_logo_tile"
         android:contentDescription="Channel logo"
+        android:padding="6dp"
         android:scaleType="fitCenter" />
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="14dp"
         android:layout_weight="1"
         android:orientation="vertical">
 
@@ -39,30 +42,30 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/focus_text"
-            android:textSize="16sp"
+            android:textColor="#F7F8FF"
+            android:textSize="17sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/channelMeta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="3dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/focus_muted_text"
+            android:textColor="@color/muted"
             android:textSize="12sp" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/favoriteToggle"
-        android:layout_width="38dp"
-        android:layout_height="42dp"
-        android:background="@drawable/bg_button"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="@drawable/bg_fav_toggle"
         android:clickable="true"
         android:focusable="true"
         android:gravity="center"
         android:text="☆"
-        android:textColor="@color/button_text"
+        android:textColor="@color/muted"
         android:textSize="22sp" />
 </LinearLayout>

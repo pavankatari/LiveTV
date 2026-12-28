@@ -108,7 +108,7 @@ public class ChannelAdapter extends BaseAdapter {
         boolean favorite = Favorites.isFavorite(view.getContext(), channel);
         holder.favorite.setText(favorite ? "★" : "☆");
         holder.favorite.setTextColor(favorite
-                ? view.getContext().getColor(R.color.accent) : 0xFF9BA6BA);
+                ? view.getContext().getColor(R.color.gold) : 0xFF9AA6BC);
         holder.favorite.setContentDescription(favorite ? "Remove from favorites" : "Add to favorites");
         EpgStore.NowNext nowNext = EpgStore.getInstance().getNowNext(channel);
         String meta = nowNext != null ? nowNext.nowText : channel.group;
