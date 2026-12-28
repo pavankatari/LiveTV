@@ -134,25 +134,27 @@
 
         <Button
             android:id="@+id/btnRefresh"
-            android:layout_width="48dp"
+            android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:layout_marginStart="12dp"
             android:background="@drawable/bg_button"
-            android:minWidth="0dp"
-            android:text="↻"
+            android:minWidth="96dp"
+            android:text="↻  Refresh"
+            android:textAllCaps="false"
             android:textColor="@color/button_text"
-            android:textSize="23sp" />
+            android:textSize="14sp" />
 
         <Button
             android:id="@+id/btnSettings"
-            android:layout_width="48dp"
+            android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:layout_marginStart="8dp"
             android:background="@drawable/bg_button"
-            android:minWidth="0dp"
-            android:text="⚙"
+            android:minWidth="96dp"
+            android:text="⚙  Settings"
+            android:textAllCaps="false"
             android:textColor="@color/button_text"
-            android:textSize="20sp" />
+            android:textSize="14sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -162,9 +164,18 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="10dp"
+            android:text="Playlist:"
+            android:textColor="#F7F8FF"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
         <Spinner
             android:id="@+id/playlistFilter"
-            android:layout_width="230dp"
+            android:layout_width="250dp"
             android:layout_height="44dp"
             android:background="@drawable/bg_input"
             android:paddingStart="12dp"
@@ -248,7 +259,7 @@
         android:orientation="horizontal">
 
         <LinearLayout
-            android:layout_width="190dp"
+            android:layout_width="220dp"
             android:layout_height="match_parent"
             android:orientation="vertical"
             android:paddingEnd="12dp">
@@ -257,9 +268,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="36dp"
                 android:gravity="center_vertical"
-                android:text="Browse"
-                android:textColor="@color/muted"
-                android:textSize="13sp" />
+                android:text="Categories"
+                android:textColor="#F7F8FF"
+                android:textSize="16sp"
+                android:textStyle="bold" />
 
             <ListView
                 android:id="@+id/categoryList"
@@ -321,6 +333,15 @@
         android:orientation="vertical"
         android:padding="18dp"
         >
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:text="SELECTED CHANNEL"
+                android:textColor="@color/accent2"
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
             <ImageView
                 android:id="@+id/previewLogo"
@@ -392,11 +413,20 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="9dp"
-                android:text="OK to watch  ·  MENU to favorite"
+                android:text="OK = Watch  •  ★ = Favorite"
                 android:textColor="@color/focus_muted_text"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
         </LinearLayout>
     </com.example.liquidglass.LiquidGlassView>
     </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center"
+        android:text="↑ ↓  Channels      •      ← →  Categories / Preview      •      OK  Watch      •      ★  Favorite"
+        android:textColor="@color/muted"
+        android:textSize="13sp" />
 </LinearLayout>
 </FrameLayout>

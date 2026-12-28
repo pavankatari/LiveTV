@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.4.2 — 2026-12-28 (Android TV clarity polish; glass unchanged)
+
+- TV home was confusing (icon-only Refresh/Settings, unlabeled playlist
+  spinner, "Browse" header, no guidance). Now: Refresh/Settings are labeled
+  buttons, the spinner has a "Playlist:" label, the left column is titled
+  "Categories", the preview panel is titled "SELECTED CHANNEL" with an
+  "OK = Watch • ★ = Favorite" hint, and a bottom D-pad hint bar explains
+  ↑↓/←→/OK/★. Category rows and channel rows are slightly larger for
+  readability from a distance. Liquid glass look itself is unchanged.
+
 ## 3.4.1 — 2026-12-28 (faster channel loading, polish)
 
 - ClearKey responses are now persisted on the device (per license URL), so
