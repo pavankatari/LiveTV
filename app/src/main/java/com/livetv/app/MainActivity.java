@@ -93,6 +93,7 @@ public class MainActivity extends Activity {
         statusText = findViewById(R.id.statusText);
         emptyText = findViewById(R.id.emptyText);
         playlistFilter = findViewById(R.id.playlistFilter);
+        channelGrid = findViewById(R.id.channelGrid);
         channelPreviewPanel = findViewById(R.id.channelPreviewPanel);
         previewLogo = findViewById(R.id.previewLogo);
         previewChannelName = findViewById(R.id.previewChannelName);
