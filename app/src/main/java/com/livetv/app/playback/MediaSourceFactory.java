@@ -1,5 +1,6 @@
 package com.livetv.app.playback;
 
+import android.content.Context;
 import android.net.Uri;
 import android.util.Base64;
 
@@ -246,7 +247,33 @@ public final class MediaSourceFactory {
      * default_KID attributes) and convert the JWK response into the static
      * response bytes Media3's LocalMediaDrmCallback wants.
      */
-    public static byte[] fetchClearkeyKeys(Channel channel, String userAgent) {
+    public static byte[] getPersistedClearkey(Context context, String licenseUrl) {
+        if (context == null || licenseUrl == null) return null;
+        byte[] cached = FETCHED_CLEARKEY.get(licenseUrl);
+        if (cached != null) return cached;
+        try {
+            String stored = context.getSharedPreferences("livetv_prefs", Context.MODE_PRIVATE)
+                    .getString("clearkey_" + md5Hex(licenseUrl), null);
+            if (stored != null && !stored.isEmpty()) {
+                byte[] jwk = stored.getBytes(StandardCharsets.UTF_8);
+                FETCHED_CLEARKEY.put(licenseUrl, jwk);
+                return jwk;
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
+    private static String md5Hex(String value) {
+        try {
+            java.security.MessageDigest digest = java.security.MessageDigest.getInstance("MD5");
+            return hexEncode(digest.digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (Exception ignored) {
+            return Integer.toHexString(value.hashCode());
+        }
+    }
+
+    public static byte[] fetchClearkeyKeys(Context context, Channel channel, String userAgent) {
         try {
             String licenseUrl = channel.drmLicenseKey == null ? "" : channel.drmLicenseKey.trim();
             if (!licenseUrl.startsWith("http")) return null;
@@ -284,6 +311,15 @@ public final class MediaSourceFactory {
             if (pairs.isEmpty()) return null;
             byte[] jwk = buildClearKeyJwk(pairs);
             FETCHED_CLEARKEY.put(licenseUrl, jwk);
+            if (context != null) {
+                try {
+                    context.getSharedPreferences("livetv_prefs", Context.MODE_PRIVATE).edit()
+                            .putString("clearkey_" + md5Hex(licenseUrl),
+                                    new String(jwk, StandardCharsets.UTF_8))
+                            .apply();
+                } catch (Exception ignored) {
+                }
+            }
             return jwk;
         } catch (Exception ignored) {
             return null;

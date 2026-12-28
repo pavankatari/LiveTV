@@ -510,7 +510,7 @@ public class PlayerActivity extends Activity {
         } else if ("high".equals(bufferSize)) {
             loadControlBuilder.setBufferDurationsMs(10000, 120000, 5000, 10000);
         } else {
-            loadControlBuilder.setBufferDurationsMs(5000, 50000, 2500, 5000);
+            loadControlBuilder.setBufferDurationsMs(2500, 50000, 1500, 2500);
         }
         LoadControl loadControl = loadControlBuilder.build();
         player = new ExoPlayer.Builder(this)
@@ -1359,7 +1359,7 @@ public class PlayerActivity extends Activity {
 
     private void armLoadWatchdog() {
         handler.removeCallbacks(loadWatchdogRunnable);
-        handler.postDelayed(loadWatchdogRunnable, 20000L);
+        handler.postDelayed(loadWatchdogRunnable, 15000L);
     }
 
     private void cancelLoadWatchdog() {
@@ -1564,7 +1564,7 @@ public class PlayerActivity extends Activity {
                         && needsProbe(probedChannel) ? probeKind(probedChannel) : null;
                 boolean clearkeyWanted = needsClearkeyFetch(probedChannel);
                 if (clearkeyWanted) {
-                    MediaSourceFactory.fetchClearkeyKeys(probedChannel,
+                    MediaSourceFactory.fetchClearkeyKeys(this, probedChannel,
                             effectiveUserAgent(probedChannel));
                 }
                 handler.post(() -> {
@@ -1606,7 +1606,8 @@ public class PlayerActivity extends Activity {
         }
         if (!channel.drmType.toLowerCase(Locale.US).contains("clearkey")) return false;
         String key = channel.drmLicenseKey.trim();
-        return key.startsWith("http") && !MediaSourceFactory.hasFetchedClearkey(key);
+        return key.startsWith("http") && !MediaSourceFactory.hasFetchedClearkey(key)
+                && MediaSourceFactory.getPersistedClearkey(this, key) == null;
     }
 
     private boolean needsProbe(Channel channel) {
@@ -1931,7 +1932,7 @@ public class PlayerActivity extends Activity {
 
     private void scheduleHideOverlay() {
         handler.removeCallbacks(hideOverlayRunnable);
-        handler.postDelayed(hideOverlayRunnable, 5000L);
+        handler.postDelayed(hideOverlayRunnable, 3500L);
     }
 
     private void jumpToDigitChannel() {

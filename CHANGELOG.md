@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.4.1 — 2026-12-28 (faster channel loading, polish)
+
+- ClearKey responses are now persisted on the device (per license URL), so
+  revisiting a DRM channel no longer re-fetches the manifest + license
+  before playback — channels open noticeably faster after the first visit.
+- Normal buffer preset starts playback sooner (min buffer 5s -> 2.5s,
+  playback threshold 2.5s -> 1.5s); load watchdog 20s -> 15s so a hanging
+  attempt moves on sooner; player overlay auto-hides after 3.5s instead
+  of 5s for a cleaner picture.
+- Process note: code commits are pushed as before, but APK builds are now
+  published to GitHub Releases only when explicitly requested.
+
 ## 3.4.0 — 2026-12-28 (liquid glass UI, smooth transitions, startup channel)
 
 - Real liquid glass: integrated the Liquid-Glass-Android library (MIT,
