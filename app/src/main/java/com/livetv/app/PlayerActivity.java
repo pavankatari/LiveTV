@@ -183,6 +183,7 @@ public class PlayerActivity extends Activity {
     private String sourceId = "";
     private List<String> currentFailovers = new ArrayList<>();
     private int failoverIndex = 0;
+    private final List<Integer> zapHistory = new ArrayList<>();
 
     private int sourceAttempt = 0;
     private String activeUserAgent = "";
@@ -546,6 +547,7 @@ public class PlayerActivity extends Activity {
                 recordCurrentChannel();
                 showPlaybackNotification(playlist.isEmpty() || index < 0 || index >= playlist.size()
                         ? null : playlist.get(index));
+                preloadNextChannel();
                 handler.removeCallbacks(firstFrameWatchdogRunnable);
                 if (player != null) {
                     playbackStatusText.setText(player.isPlaying()
@@ -1780,6 +1782,7 @@ public class PlayerActivity extends Activity {
         Channel channel = playlist.get(index);
         currentFailovers = new ArrayList<>(channel.failoverUrls);
         failoverIndex = 0;
+        addToZapHistory(index);
         PlaybackLogger.clear(this);
         Prefs.setLastChannel(this, channel.url, channel.name, channel.sourceId);
         if ("vlc".equals(Prefs.getPlaybackEngine(this))) {
@@ -1858,6 +1861,29 @@ public class PlayerActivity extends Activity {
                 + "\nFormat: " + MediaSourceFactory.formatName(activeKind)
                 + "\nTransport: Media3 HTTP"
                 + "\nUser-Agent source: " + userAgentSource(channel));
+    }
+
+    /* ---------- Preload next channel (faster channel change) ---------- */
+    private void preloadNextChannel() {
+        if (playlist.isEmpty() || index < 0 || index >= playlist.size()) return;
+        int next = (index + 1) % playlist.size();
+        Channel nextCh = playlist.get(next);
+        if (nextCh.url == null || nextCh.url.isEmpty()) return;
+        new Thread(() -> {
+            try {
+                java.net.HttpURLConnection conn = (java.net.HttpURLConnection) new java.net.URL(nextCh.url).openConnection();
+                conn.setConnectTimeout(5000);
+                conn.setReadTimeout(5000);
+                conn.setInstanceFollowRedirects(true);
+                conn.setRequestProperty("User-Agent", effectiveUserAgent(nextCh));
+                conn.setRequestMethod("HEAD");
+                int code = conn.getResponseCode();
+                if (code >= 200 && code < 400) {
+                    PlaybackLogger.append(PlayerActivity.this, "Preload OK: " + nextCh.name);
+                }
+                conn.disconnect();
+            } catch (Exception ignored) {}
+        }).start();
     }
 
     private boolean needsClearkeyFetch(Channel channel) {
@@ -2223,6 +2249,18 @@ public class PlayerActivity extends Activity {
         } catch (Exception e) {
             digitBuffer = "";
         }
+    }
+
+    /* ---------- Zap History (20-channel stack) ---------- */
+    private void addToZapHistory(int newIndex) {
+        zapHistory.remove(Integer.valueOf(newIndex));
+        zapHistory.add(0, newIndex);
+        if (zapHistory.size() > 20) zapHistory.remove(zapHistory.size() - 1);
+        try {
+            org.json.JSONArray arr = new org.json.JSONArray();
+            for (int i : zapHistory) arr.put(i);
+            Prefs.setZapHistory(this, arr.toString());
+        } catch (Exception ignored) {}
     }
 
     @Override

@@ -16,6 +16,7 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.GridView;
+import android.widget.HorizontalScrollView;
 import android.widget.ListView;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
@@ -45,18 +46,26 @@ public class MainActivity extends Activity {
     private ListView categoryList;
     private LinearLayout categoryChipContainer;
     private GridView channelGrid;
+    private LinearLayout rowsContainer;
     private TextView statusText;
     private TextView emptyText;
     private Button btnLastChannel;
     private View recentSection;
     private LinearLayout recentChannelsRow;
     private Spinner playlistFilter;
+    private View channelPreviewPanel;
+    private ImageView previewLogo;
+    private TextView previewChannelName;
+    private TextView previewChannelMeta;
+    private TextView previewNowNext;
+    private Button btnPreviewWatch;
 
     private final List<Channel> allChannels = new ArrayList<>();
     private final List<Channel> filteredChannels = new ArrayList<>();
     private final List<String> categoryNames = new ArrayList<>();
     private final List<String> sourceNames = new ArrayList<>();
     private final List<String> sourceIds = new ArrayList<>();
+    private int selectedRow = 0;
 
     private ChannelAdapter channelAdapter;
     private ArrayAdapter<String> categoryAdapter;
@@ -81,48 +90,18 @@ public class MainActivity extends Activity {
         boolean tvLayout = "tv".equals(Prefs.getDeviceMode(this));
         setContentView(tvLayout ? R.layout.activity_main_tv : R.layout.activity_main);
 
-        categoryList = findViewById(R.id.categoryList);
-        categoryChipContainer = findViewById(R.id.categoryChipContainer);
-        channelGrid = findViewById(R.id.channelGrid);
         statusText = findViewById(R.id.statusText);
         emptyText = findViewById(R.id.emptyText);
         playlistFilter = findViewById(R.id.playlistFilter);
-        recentSection = findViewById(R.id.recentSection);
-        recentChannelsRow = findViewById(R.id.recentChannelsRow);
+        rowsContainer = findViewById(R.id.rowsContainer);
+        channelPreviewPanel = findViewById(R.id.channelPreviewPanel);
+        previewLogo = findViewById(R.id.previewLogo);
+        previewChannelName = findViewById(R.id.previewChannelName);
+        previewChannelMeta = findViewById(R.id.previewChannelMeta);
+        previewNowNext = findViewById(R.id.previewNowNext);
+        btnPreviewWatch = findViewById(R.id.btnPreviewWatch);
 
         applyResponsiveCategoryWidth();
-
-        if (categoryList != null) {
-            categoryAdapter = new ArrayAdapter<>(this, R.layout.item_category, categoryNames);
-            categoryList.setAdapter(categoryAdapter);
-            categoryList.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
-        }
-        channelAdapter = new ChannelAdapter(this, filteredChannels);
-        channelAdapter.setOnChannelClickListener(new ChannelAdapter.OnChannelClickListener() {
-            @Override
-            public void onChannelClick(Channel channel, int position) {
-                if (position >= 0 && position < filteredChannels.size()) {
-                    startPlayer(position);
-                }
-            }
-
-            @Override
-            public void onChannelLongClick(Channel channel, int position) {
-                if (position < 0 || position >= filteredChannels.size()) return;
-                Channel target = filteredChannels.get(position);
-                ChannelActions.showOptions(MainActivity.this, target,
-                        () -> startPlayer(position),
-                        () -> applyFilter());
-            }
-
-            @Override
-            public void onFavoriteClick(Channel channel, int position) {
-                toggleFavorite(channel);
-            }
-        });
-        channelAdapter.setRowLayout("tv".equals(Prefs.getDeviceMode(this)));
-        channelGrid.setAdapter(channelAdapter);
-        applyGridColumnWidth();
 
         Button btnSearch = findViewById(R.id.btnSearch);
         Button btnGuide = findViewById(R.id.btnGuide);
@@ -130,18 +109,20 @@ public class MainActivity extends Activity {
         btnLastChannel = findViewById(R.id.btnLastChannel);
         Button btnRefresh = findViewById(R.id.btnRefresh);
         Button btnManagePlaylists = findViewById(R.id.btnManagePlaylists);
-        TextView btnClearRecent = findViewById(R.id.btnClearRecent);
         if (btnSearch != null) btnSearch.setOnClickListener(v -> startActivity(new Intent(this, SearchActivity.class)));
         if (btnGuide != null) btnGuide.setOnClickListener(v -> startActivity(new Intent(this, GuideActivity.class)));
-        if (btnSettings != null) btnSettings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        if (btnSettings != null) btnSettings.setOnClickListener(v -> {
+            if (Prefs.getPinLockSettings(this)) {
+                askPin(() -> startActivity(new Intent(MainActivity.this, SettingsActivity.class)),
+                        "Settings");
+                return;
+            }
+            startActivity(new Intent(MainActivity.this, SettingsActivity.class));
+        });
         if (btnLastChannel != null) btnLastChannel.setOnClickListener(v -> openLastChannel());
         if (btnRefresh != null) btnRefresh.setOnClickListener(v -> forceRefreshPlaylist());
         if (btnManagePlaylists != null) btnManagePlaylists.setOnClickListener(v ->
-                startActivity(new Intent(this, PlaylistsActivity.class)));
-        if (btnClearRecent != null) btnClearRecent.setOnClickListener(v -> {
-            RecentChannels.clear(this);
-            renderRecentChannels();
-        });
+                openPlaylists());
 
         Button navLive = findViewById(R.id.navLive);
         Button navFavorites = findViewById(R.id.navFavorites);
@@ -151,7 +132,7 @@ public class MainActivity extends Activity {
         if (navFavorites != null) navFavorites.setOnClickListener(v -> selectCategory(ChannelFilter.CATEGORY_FAVORITES));
         if (navGuide != null) navGuide.setOnClickListener(v -> startActivity(new Intent(this, GuideActivity.class)));
         if (navPlaylists != null) navPlaylists.setOnClickListener(v ->
-                startActivity(new Intent(this, PlaylistsActivity.class)));
+                openPlaylists());
 
         sourceAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, sourceNames);
         sourceAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
@@ -173,38 +154,6 @@ public class MainActivity extends Activity {
             @Override public void onNothingSelected(AdapterView<?> parent) {}
         });
 
-        if (categoryList != null) categoryList.setOnItemClickListener((parent, view, position, id) -> {
-            selectedCategory = categoryNames.get(position);
-            categoryList.setItemChecked(position, true);
-            renderCategories();
-            applyFilter();
-            channelGrid.setSelection(0);
-            channelGrid.requestFocus();
-        });
-
-        channelGrid.setOnItemClickListener((parent, view, position, id) -> {
-            if (position >= 0 && position < filteredChannels.size()) {
-                startPlayer(position);
-            }
-        });
-        channelGrid.setOnItemLongClickListener((parent, view, position, id) -> {
-            if (position >= 0 && position < filteredChannels.size()) {
-                toggleFavorite(filteredChannels.get(position));
-            }
-            return true;
-        });
-
-        channelGrid.setOnKeyListener((v, keyCode, event) -> {
-            if (event.getAction() == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_MENU) {
-                int position = channelGrid.getSelectedItemPosition();
-                if (position >= 0 && position < filteredChannels.size()) {
-                    toggleFavorite(filteredChannels.get(position));
-                }
-                return true;
-            }
-            return false;
-        });
-
         refreshChannelsAsync();
         maybeCheckForUpdates();
         if (!Prefs.getEpgUrl(this).isEmpty()) {
@@ -214,15 +163,24 @@ public class MainActivity extends Activity {
                 }
             });
         }
-        if (categoryList != null) categoryList.post(() -> categoryList.requestFocus());
-        else channelGrid.post(() -> channelGrid.requestFocus());
+        if (tvLayout) {
+            rowsContainer.post(() -> buildRows());
+            rowsContainer.post(() -> {
+                if (rowsContainer.getChildCount() > 0) {
+                    View firstRow = rowsContainer.getChildAt(0);
+                    firstRow.requestFocus();
+                }
+            });
+        }
     }
 
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        applyResponsiveCategoryWidth();
-        applyGridColumnWidth();
+        if (!"tv".equals(Prefs.getDeviceMode(this))) {
+            applyResponsiveCategoryWidth();
+            applyGridColumnWidth();
+        }
     }
 
     private void applyGridColumnWidth() {
@@ -325,6 +283,8 @@ public class MainActivity extends Activity {
                 } else if (pendingAutoStartupChannel) {
                     pendingAutoStartupChannel = false;
                     openStartupChannel();
+                } else if (Prefs.getFamilyMode(this) && Prefs.getFamilyAutoplay(this)) {
+                    openLastChannel();
                 }
             });
         }).start();
@@ -448,6 +408,212 @@ public class MainActivity extends Activity {
 
     private int dp(int value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    /* ---------- Premium TV Home: Horizontal Rows ---------- */
+    private void buildRows() {
+        if (rowsContainer == null) return;
+        rowsContainer.removeAllViews();
+        if (filteredChannels.isEmpty()) {
+            emptyText.setVisibility(View.VISIBLE);
+            return;
+        }
+        emptyText.setVisibility(View.GONE);
+
+        // Row categories: All, Favorites, Recommendations, then each group
+        List<RowItem> rowItems = new ArrayList<>();
+        rowItems.add(new RowItem("All Channels", new ArrayList<>(filteredChannels)));
+        Set<String> favs = Favorites.get(this);
+        List<Channel> favList = new ArrayList<>();
+        for (Channel c : filteredChannels) if (favs.contains(c.name)) favList.add(c);
+        if (!favList.isEmpty()) rowItems.add(new RowItem("Favorites", favList));
+        // AI recommendations based on watch history
+        List<Channel> recent = RecentChannels.resolve(this, allChannels);
+        if (!recent.isEmpty()) rowItems.add(new RowItem("Recommended for You", recent));
+        for (String cat : categoryNames) {
+            if (ChannelFilter.CATEGORY_ALL.equals(cat) || ChannelFilter.CATEGORY_FAVORITES.equals(cat)) continue;
+            List<Channel> catChannels = new ArrayList<>();
+            for (Channel c : filteredChannels) if (cat.equals(c.group)) catChannels.add(c);
+            if (!catChannels.isEmpty()) rowItems.add(new RowItem(cat, catChannels));
+        }
+
+        float density = getResources().getDisplayMetrics().density;
+        for (RowItem row : rowItems) {
+            // Row header
+            TextView header = new TextView(this);
+            header.setText(row.title);
+            header.setTextColor(0xFF22D3EE);
+            header.setTextSize(16f);
+            header.setTypeface(null, android.graphics.Typeface.BOLD);
+            header.setPadding(0, (int) (14 * density), 0, (int) (8 * density));
+            rowsContainer.addView(header);
+
+            // Horizontal channel cards
+            HorizontalScrollView hsv = new HorizontalScrollView(this);
+            hsv.setHorizontalScrollBarEnabled(false);
+            hsv.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, (int) (260 * density)));
+            LinearLayout rowWrap = new LinearLayout(this);
+            rowWrap.setOrientation(LinearLayout.HORIZONTAL);
+            rowWrap.setPadding(0, 0, (int) (16 * density), 0);
+            for (int i = 0; i < row.channels.size(); i++) {
+                View card = makeChannelCard(row.channels.get(i), i);
+                card.setFocusable(true);
+                card.setClickable(true);
+                final int rowPos = i;
+                card.setOnFocusChangeListener((v, focused) -> {
+                    if (focused) {
+                        showPreview(row.channels.get(rowPos));
+                        v.setScaleX(1.05f);
+                        v.setScaleY(1.05f);
+                    } else {
+                        v.setScaleX(1f);
+                        v.setScaleY(1f);
+                    }
+                });
+                card.setOnClickListener(v -> playChannelInRow(row.title, rowPos));
+                card.setOnKeyListener((v, keyCode, event) -> {
+                    if (event.getAction() == KeyEvent.ACTION_DOWN
+                            && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER
+                            || keyCode == KeyEvent.KEYCODE_ENTER
+                            || keyCode == KeyEvent.KEYCODE_BUTTON_A)) {
+                        playChannelInRow(row.title, rowPos);
+                        return true;
+                    }
+                    return false;
+                });
+                rowWrap.addView(card);
+                if (i < row.channels.size() - 1) {
+                    View spacer = new View(this);
+                    spacer.setLayoutParams(new LinearLayout.LayoutParams((int) (10 * density), 1));
+                    rowWrap.addView(spacer);
+                }
+            }
+            hsv.addView(rowWrap);
+            rowsContainer.addView(hsv);
+        }
+    }
+
+    private View makeChannelCard(Channel channel, int index) {
+        float density = getResources().getDisplayMetrics().density;
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundResource(R.drawable.bg_card);
+        card.setElevation(4f);
+        card.setPadding((int) (10 * density), (int) (10 * density), (int) (10 * density), (int) (10 * density));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams((int) (200 * density), LinearLayout.LayoutParams.MATCH_PARENT);
+        lp.setMarginEnd((int) (10 * density));
+        card.setLayoutParams(lp);
+
+        ImageView logo = new ImageView(this);
+        logo.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, (int) (140 * density)));
+        logo.setBackgroundResource(R.drawable.bg_logo_tile);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setContentDescription(channel.name + " logo");
+        LogoLoader.getInstance().load(logo.getContext(), channel.logo, logo);
+        card.addView(logo);
+
+        TextView name = new TextView(this);
+        name.setText(channel.name);
+        name.setTextColor(0xFFFFFFFF);
+        name.setTextSize(Prefs.getLargeText(this) ? 15f : 13f);
+        name.setMaxLines(2);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setGravity(android.view.Gravity.CENTER);
+        name.setPadding(0, (int) (8 * density), 0, 0);
+        card.addView(name);
+
+        return card;
+    }
+
+    private void showPreview(Channel channel) {
+        if (channelPreviewPanel == null) return;
+        channelPreviewPanel.setVisibility(View.VISIBLE);
+        previewChannelName.setText(channel.name);
+        String meta = channel.group == null || channel.group.isEmpty() ? "Live channel" : channel.group;
+        if (channel.sourceName != null && !channel.sourceName.isEmpty()) meta += "  •  " + channel.sourceName;
+        previewChannelMeta.setText(meta);
+        LogoLoader.getInstance().load(previewLogo.getContext(), channel.logo, previewLogo);
+        EpgStore.NowNext schedule = EpgStore.getInstance().getNowNext(channel);
+        if (schedule == null) {
+            previewNowNext.setText("Programme guide\n\nNo schedule information available for this channel.");
+        } else {
+            previewNowNext.setText("NOW\n" + schedule.nowText + "\n\nNEXT\n" + schedule.nextText);
+        }
+        boolean favorite = Favorites.isFavorite(this, channel);
+        // Speak channel name (TTS accessibility)
+        speak(channel.name);
+    }
+
+    private void hidePreview() {
+        if (channelPreviewPanel != null) channelPreviewPanel.setVisibility(View.GONE);
+    }
+
+    private void playChannelInRow(String rowTitle, int posInRow) {
+        // Set the right playback mode for the row
+        if ("Favorites".equals(rowTitle)) {
+            selectedCategory = ChannelFilter.CATEGORY_FAVORITES;
+        } else if (rowTitle != null && !"All Channels".equals(rowTitle)
+                && !"Recommended for You".equals(rowTitle)) {
+            selectedCategory = rowTitle;
+        } else {
+            selectedCategory = ChannelFilter.CATEGORY_ALL;
+        }
+        // Rebuild filtered list to find global position
+        List<Channel> rowChannels = channelsForRow(rowTitle);
+        if (posInRow < 0 || posInRow >= rowChannels.size()) return;
+        Channel channel = rowChannels.get(posInRow);
+        int globalPos = -1;
+        for (int i = 0; i < filteredChannels.size(); i++) {
+            if (filteredChannels.get(i).name.equals(channel.name)
+                    && filteredChannels.get(i).url.equals(channel.url)) {
+                globalPos = i;
+                break;
+            }
+        }
+        if (globalPos >= 0) startPlayer(globalPos);
+    }
+
+    private List<Channel> channelsForRow(String rowTitle) {
+        switch (rowTitle) {
+            case "Favorites":
+                Set<String> favs = Favorites.get(this);
+                List<Channel> f = new ArrayList<>();
+                for (Channel c : filteredChannels) if (favs.contains(c.name)) f.add(c);
+                return f;
+            case "Recommended for You":
+                return RecentChannels.resolve(this, allChannels);
+            default:
+                return new ArrayList<>(filteredChannels);
+        }
+    }
+
+    /* ---------- TTS Accessibility ---------- */
+    private android.speech.tts.TextToSpeech tts;
+
+    private void speak(String text) {
+        if (text == null || text.isEmpty()) return;
+        try {
+            if (tts == null) {
+                tts = new android.speech.tts.TextToSpeech(this, status -> {
+                    if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+                        tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "LiveTV");
+                    }
+                });
+            } else {
+                tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "LiveTV");
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private static class RowItem {
+        String title;
+        List<Channel> channels;
+        RowItem(String title, List<Channel> channels) {
+            this.title = title;
+            this.channels = channels;
+        }
     }
 
     private void renderRecentChannels() {
@@ -646,6 +812,38 @@ public class MainActivity extends Activity {
         }
         Toast.makeText(this, "Last channel is not in the current playlist",
                 Toast.LENGTH_SHORT).show();
+    }
+
+    private void openPlaylists() {
+        if (Prefs.getPinLockPlaylists(this)) {
+            askPin(() -> startActivity(new Intent(MainActivity.this, PlaylistsActivity.class)),
+                    "Playlists");
+            return;
+        }
+        startActivity(new Intent(MainActivity.this, PlaylistsActivity.class));
+    }
+
+    private void askPin(Runnable onSuccess, String feature) {
+        EditText input = new EditText(this);
+        input.setHint("Enter PIN");
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER |
+                android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        input.setFilters(new android.text.InputFilter[]{
+                new android.text.InputFilter.LengthFilter(4)});
+        input.setSingleLine(true);
+        new AlertDialog.Builder(this)
+                .setTitle("PIN Lock")
+                .setMessage("Enter PIN to open " + feature)
+                .setView(input)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("OK", (d, w) -> {
+                    String code = input.getText().toString().trim();
+                    if (code.equals(Prefs.getPinCode(this))) {
+                        onSuccess.run();
+                    } else {
+                        Toast.makeText(this, "Wrong PIN", Toast.LENGTH_SHORT).show();
+                    }
+                }).show();
     }
 
     private void startPlayer(int positionInFiltered) {

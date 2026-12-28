@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.9.0 — 2026-12-28 (Family/Easy Mode, PIN lock, zap history, appearance, compact HUD)
+
+- Family / Easy Mode toggle: simple labels, big buttons, auto-play last channel on launch, and optional Favorites shelf first — perfect for parents and non-tech users.
+- PIN Lock: optional 4-digit PIN protects Settings and Playlists from accidental or unauthorized changes.
+- Appearance settings: Theme (Dark/Light/Black), Accent Color (Cyan/Violet/Gold/Green/Rose), Large Text, High Contrast for accessibility.
+- Zap History: 20-channel zap stack — switch back to recently watched channels instantly.
+- Number-pad zapping: press 1-9 during playback to jump directly to a channel number.
+- Playback Notification: Now Playing notification with Play/Pause, Next, Prev controls from notification shade/lock screen.
+- Premium TV home: horizontal channel rows with springy focus scale-up, rim highlight, ambient glow from cached logo, and inline channel preview panel.
+- Compact player HUD: smaller icons, subtler titles, micro-HUD with Now & Next EPG strip.
+- Channel Health Check, Failover URLs, Auto Quality, Custom Groups, Kids Mode, Parental Channel Lock — all retained.
+- Signed release APKs with consistent keystore; ProGuard code shrinking for smaller APK size.
+
 ## 3.8.0 — 2026-12-28 (Custom groups, parental control, kids mode, auto quality, channel health, failover, playback notification)
 
 - Custom Channel Groups: create your own groups (Sports, Movies, News, Kids, etc.) and add channels to them from Settings.

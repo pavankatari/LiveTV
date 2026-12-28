@@ -288,4 +288,100 @@ public final class Prefs {
     public static void setChannelHealth(Context context, String json) {
         prefs(context).edit().putString(KEY_HEALTH_CHECK, json).apply();
     }
+
+    /* --- Theme / Accent / Accessibility --- */
+    private static final String KEY_THEME = "theme";
+    private static final String KEY_ACCENT_COLOR = "accent_color";
+    private static final String KEY_LARGE_TEXT = "large_text";
+    private static final String KEY_HIGH_CONTRAST = "high_contrast";
+
+    public static String getTheme(Context context) {
+        return prefs(context).getString(KEY_THEME, "dark");
+    }
+    public static void setTheme(Context context, String theme) {
+        prefs(context).edit().putString(KEY_THEME, theme == null ? "dark" : theme).apply();
+    }
+    public static String getAccentColor(Context context) {
+        return prefs(context).getString(KEY_ACCENT_COLOR, "#22D3EE");
+    }
+    public static void setAccentColor(Context context, String color) {
+        prefs(context).edit().putString(KEY_ACCENT_COLOR, color == null ? "#22D3EE" : color).apply();
+    }
+    public static boolean getLargeText(Context context) {
+        return prefs(context).getBoolean(KEY_LARGE_TEXT, false);
+    }
+    public static void setLargeText(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_LARGE_TEXT, enabled).apply();
+    }
+    public static boolean getHighContrast(Context context) {
+        return prefs(context).getBoolean(KEY_HIGH_CONTRAST, false);
+    }
+    public static void setHighContrast(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_HIGH_CONTRAST, enabled).apply();
+    }
+
+    /* --- Family / Easy Mode --- */
+    private static final String KEY_FAMILY_MODE = "family_mode";
+    private static final String KEY_FAMILY_AUTOPLAY = "family_autoplay";
+    private static final String KEY_FAMILY_FAV_SHELF = "family_fav_shelf";
+
+    public static boolean getFamilyMode(Context context) {
+        return prefs(context).getBoolean(KEY_FAMILY_MODE, false);
+    }
+    public static void setFamilyMode(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_FAMILY_MODE, enabled).apply();
+    }
+    public static boolean getFamilyAutoplay(Context context) {
+        return prefs(context).getBoolean(KEY_FAMILY_AUTOPLAY, false);
+    }
+    public static void setFamilyAutoplay(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_FAMILY_AUTOPLAY, enabled).apply();
+    }
+    public static boolean getFamilyFavShelf(Context context) {
+        return prefs(context).getBoolean(KEY_FAMILY_FAV_SHELF, false);
+    }
+    public static void setFamilyFavShelf(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_FAMILY_FAV_SHELF, enabled).apply();
+    }
+
+    /* --- PIN Lock --- */
+    private static final String KEY_PIN_ENABLED = "pin_enabled";
+    private static final String KEY_PIN_CODE = "pin_code";
+    private static final String PIN_LOCK_SETTINGS = "pin_lock_settings";
+    private static final String PIN_LOCK_PLAYLISTS = "pin_lock_playlists";
+
+    public static boolean getPinEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_PIN_ENABLED, false);
+    }
+    public static void setPinEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_PIN_ENABLED, enabled).apply();
+    }
+    public static String getPinCode(Context context) {
+        return prefs(context).getString(KEY_PIN_CODE, "");
+    }
+    public static void setPinCode(Context context, String code) {
+        prefs(context).edit().putString(KEY_PIN_CODE, code == null ? "" : code).apply();
+    }
+    public static boolean getPinLockSettings(Context context) {
+        return prefs(context).getBoolean(PIN_LOCK_SETTINGS, false);
+    }
+    public static void setPinLockSettings(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(PIN_LOCK_SETTINGS, enabled).apply();
+    }
+    public static boolean getPinLockPlaylists(Context context) {
+        return prefs(context).getBoolean(PIN_LOCK_PLAYLISTS, false);
+    }
+    public static void setPinLockPlaylists(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(PIN_LOCK_PLAYLISTS, enabled).apply();
+    }
+
+    /* --- Zap History --- */
+    private static final String KEY_ZAP_HISTORY = "zap_history_json";
+
+    public static String getZapHistory(Context context) {
+        return prefs(context).getString(KEY_ZAP_HISTORY, "[]");
+    }
+    public static void setZapHistory(Context context, String json) {
+        prefs(context).edit().putString(KEY_ZAP_HISTORY, json).apply();
+    }
 }
