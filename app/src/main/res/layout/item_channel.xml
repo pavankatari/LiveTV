@@ -52,6 +52,18 @@
         android:textColor="@color/accent2"
         android:textSize="11sp" />
 
+    <ProgressBar
+        android:id="@+id/epgProgress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="3dp"
+        android:layout_gravity="bottom"
+        android:indeterminate="false"
+        android:max="100"
+        android:progressTint="@color/accent2"
+        android:progressBackgroundTint="@color/line"
+        android:visibility="gone" />
+
     <TextView
         android:id="@+id/favoriteToggle"
         android:layout_width="38dp"

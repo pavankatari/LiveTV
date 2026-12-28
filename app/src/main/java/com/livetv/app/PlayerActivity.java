@@ -26,6 +26,7 @@ import android.widget.Button;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.ProgressBar;
@@ -652,38 +653,90 @@ public class PlayerActivity extends Activity {
         String timer = sleepDeadlineMs > System.currentTimeMillis()
                 ? "Sleep timer · " + Math.max(1, (sleepDeadlineMs - System.currentTimeMillis() + 59999) / 60000) + " min left"
                 : "Sleep timer";
-        String[] options = {"Channel guide", "Audio track", "Video track", "Subtitles", "Video quality", "Aspect ratio",
-                "Playback speed",
-                statsVisible ? "Hide playback stats" : "Show playback stats", timer,
-                "Picture in picture",
-                "Screen rotation · " + rotationLabel(Prefs.getRotationMode(this)),
-                "Reload stream", "Capture frame", "Share channel",
-                useVlcEngine ? "ExoPlayer engine" : "VLC Engine",
-                audioOnly ? "Audio only: On" : "Audio only: Off"};
-        new AlertDialog.Builder(this)
+        String speed = String.format(Locale.getDefault(), "%.2g×",
+                player == null ? 1f : player.getPlaybackParameters().speed);
+        String[] labels = {"Guide", "Audio track", "Video track", "Subtitles", "Video quality", "Aspect ratio",
+                "Playback speed", statsVisible ? "Playback stats · On" : "Playback stats · Off", timer,
+                "Picture in picture", "Screen rotation", "Reload stream", "Capture frame", "Share channel",
+                useVlcEngine ? "Engine · VLC" : "Engine · ExoPlayer", audioOnly ? "Audio only · On" : "Audio only · Off"};
+        String[] details = {playlist.size() + " channels", "Choose language", "Choose resolution",
+                "Choose or disable", Prefs.getVideoQuality(this).toUpperCase(Locale.US),
+                Prefs.getAspectRatio(this).toUpperCase(Locale.US), speed,
+                "Codec and buffer details", "Power-off timer", "Mini player", rotationLabel(Prefs.getRotationMode(this)),
+                "Reconnect current channel", "Save current frame", "Send channel link", "Switch decoder",
+                "Disable video playback"};
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(false);
+        scroll.setLayoutParams(new ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT, dp(490)));
+        LinearLayout rows = new LinearLayout(this);
+        rows.setOrientation(LinearLayout.VERTICAL);
+        rows.setPadding(dp(10), dp(4), dp(10), dp(4));
+        for (int start = 0; start < labels.length; start += 2) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            rowParams.bottomMargin = dp(7);
+            for (int column = 0; column < 2 && start + column < labels.length; column++) {
+                final int option = start + column;
+                Button tile = new Button(this);
+                tile.setText(labels[option] + "\n" + details[option]);
+                tile.setAllCaps(false);
+                tile.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
+                tile.setPadding(dp(14), dp(8), dp(10), dp(8));
+                tile.setTextColor(getColor(R.color.focus_text));
+                tile.setTextSize(13);
+                tile.setSingleLine(false);
+                tile.setMaxLines(2);
+                tile.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                tile.setBackgroundResource(R.drawable.bg_card);
+                tile.setFocusable(true);
+                LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(0, dp(66), 1f);
+                tileParams.setMarginEnd(dp(5));
+                row.addView(tile, tileParams);
+                tile.setOnClickListener(v -> {
+                    if (playerOptionsDialog != null) playerOptionsDialog.dismiss();
+                    handlePlayerOption(option);
+                });
+            }
+            rows.addView(row, rowParams);
+        }
+        scroll.addView(rows);
+        playerOptionsDialog = new AlertDialog.Builder(this)
                 .setTitle("Player options")
-                .setItems(options, (dialog, which) -> {
-                    if (which == 0) showChannelGuide();
-                    else if (which == 1) showTrackPicker(C.TRACK_TYPE_AUDIO, false);
-                    else if (which == 2) showTrackPicker(C.TRACK_TYPE_VIDEO, false);
-                    else if (which == 3) showTrackPicker(C.TRACK_TYPE_TEXT, true);
-                    else if (which == 4) showVideoQualityPicker();
-                    else if (which == 5) showAspectRatioPicker();
-                    else if (which == 6) showPlaybackSpeedPicker();
-                    else if (which == 7) setStatsVisible(!statsVisible);
-                    else if (which == 8) showSleepTimerPicker();
-                    else if (which == 9) enterPictureInPicture();
-                    else if (which == 10) cycleRotationMode();
-                    else if (which == 11) reloadStream();
-                    else if (which == 12) captureFrame();
-                    else if (which == 13) shareChannel();
-                    else if (which == 14) {
-                        useVlcEngine = !useVlcEngine;
-                        if (!playlist.isEmpty()) loadCurrentChannel();
-                    } else {
-                        toggleAudioOnly();
-                    }
-                }).show();
+                .setView(scroll)
+                .setNegativeButton("Close", null)
+                .create();
+        playerOptionsDialog.show();
+    }
+
+    private AlertDialog playerOptionsDialog;
+
+    private void handlePlayerOption(int which) {
+        if (which == 0) showChannelGuide();
+        else if (which == 1) showTrackPicker(C.TRACK_TYPE_AUDIO, false);
+        else if (which == 2) showTrackPicker(C.TRACK_TYPE_VIDEO, false);
+        else if (which == 3) showTrackPicker(C.TRACK_TYPE_TEXT, true);
+        else if (which == 4) showVideoQualityPicker();
+        else if (which == 5) showAspectRatioPicker();
+        else if (which == 6) showPlaybackSpeedPicker();
+        else if (which == 7) setStatsVisible(!statsVisible);
+        else if (which == 8) showSleepTimerPicker();
+        else if (which == 9) enterPictureInPicture();
+        else if (which == 10) cycleRotationMode();
+        else if (which == 11) reloadStream();
+        else if (which == 12) captureFrame();
+        else if (which == 13) shareChannel();
+        else if (which == 14) {
+            useVlcEngine = !useVlcEngine;
+            if (!playlist.isEmpty()) loadCurrentChannel();
+        } else toggleAudioOnly();
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     private boolean isTvMode() {

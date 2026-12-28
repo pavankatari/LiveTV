@@ -35,6 +35,9 @@ public final class EpgStore {
     public static class NowNext {
         public String nowText;
         public String nextText;
+        public String programmeTitle;
+        public int progressPercent;
+        public int minutesLeft;
     }
 
     private final Map<String, List<Programme>> byChannelId = new HashMap<>();
@@ -218,6 +221,14 @@ public final class EpgStore {
             }
         }
         NowNext result = new NowNext();
+        result.programmeTitle = nowP == null ? "" : nowP.title;
+        if (nowP != null) {
+            long duration = Math.max(1L, nowP.stop - nowP.start);
+            result.progressPercent = (int) Math.max(0L, Math.min(100L,
+                    (now - nowP.start) * 100L / duration));
+            result.minutesLeft = (int) Math.max(0L,
+                    (nowP.stop - now + 59999L) / 60000L);
+        }
         result.nowText = nowP != null
                 ? "Now: " + nowP.title + " (" + formatTime(nowP.start) + "-" + formatTime(nowP.stop) + ")"
                 : "Now: --";

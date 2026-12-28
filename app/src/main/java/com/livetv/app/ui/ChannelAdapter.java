@@ -6,6 +6,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 import android.widget.ImageView;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import com.livetv.app.R;
@@ -63,6 +64,7 @@ public class ChannelAdapter extends BaseAdapter {
         TextView name;
         TextView meta;
         TextView favorite;
+        ProgressBar progress;
         int position = -1;
     }
 
@@ -78,6 +80,7 @@ public class ChannelAdapter extends BaseAdapter {
             holder.name = view.findViewById(R.id.channelName);
             holder.meta = view.findViewById(R.id.channelMeta);
             holder.favorite = view.findViewById(R.id.favoriteToggle);
+            holder.progress = view.findViewById(R.id.epgProgress);
             view.setTag(holder);
         } else {
             view = convertView;
@@ -117,12 +120,21 @@ public class ChannelAdapter extends BaseAdapter {
                 ? view.getContext().getColor(R.color.gold) : 0xFF9AA6BC);
         holder.favorite.setContentDescription(favorite ? "Remove from favorites" : "Add to favorites");
         EpgStore.NowNext nowNext = EpgStore.getInstance().getNowNext(channel);
-        String meta = nowNext != null ? nowNext.nowText : channel.group;
+        String meta = channel.group;
+        if (nowNext != null && nowNext.programmeTitle != null && !nowNext.programmeTitle.isEmpty()) {
+            meta = "ON NOW · " + nowNext.programmeTitle + " · " + nowNext.minutesLeft + " min left";
+        }
         if (channel.sourceName != null && !channel.sourceName.isEmpty()) {
             if (meta == null || meta.isEmpty()) meta = channel.sourceName;
             else meta += "  ·  " + channel.sourceName;
         }
         holder.meta.setText(meta);
+        if (holder.progress != null) {
+            boolean hasProgress = nowNext != null && nowNext.programmeTitle != null
+                    && !nowNext.programmeTitle.isEmpty();
+            holder.progress.setVisibility(hasProgress ? View.VISIBLE : View.GONE);
+            if (hasProgress) holder.progress.setProgress(nowNext.progressPercent);
+        }
         LogoLoader.getInstance().load(holder.logo.getContext(), channel.logo, holder.logo);
         return view;
     }
