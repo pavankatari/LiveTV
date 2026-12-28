@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.9.4 — 2026-12-28 (Fix: channels not showing on home)
+
+- Fixed: channel list now appears on TV home screen after rows-based refactor.
+- `buildRows()` now called as safety net in `onResume()` so rows render even if `applyFilter()` timing shifts.
+- Card height changed to `WRAP_CONTENT` inside horizontal row shelves for correct layout.
+- All v3.9.3 features retained: premium glass UI, spring focus, ambient glow, no-launch-crash fix.
+
 ## 3.9.3 — 2026-12-28 (Crash fix: app won't launch on some TV boxes)
 
 - Fixed crash on app launch: `Unknown scene name: set` RuntimeException in `ModeSelectActivity.setContentView()`.

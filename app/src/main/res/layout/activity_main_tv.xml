@@ -166,19 +166,20 @@
             android:layout_height="0dp"
             android:layout_marginTop="18dp"
             android:layout_weight="1"
-            android:orientation="vertical" />
+            android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/emptyText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:gravity="center"
-            android:padding="32dp"
-            android:text="No channels in this view. Choose another source or category."
-            android:textColor="#7A8699"
-            android:textSize="17sp"
-            android:visibility="gone" />
+            <TextView
+                android:id="@+id/emptyText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:padding="32dp"
+                android:text="No channels in this view. Choose another source or category."
+                android:textColor="#7A8699"
+                android:textSize="17sp"
+                android:visibility="gone" />
+        </LinearLayout>
     </LinearLayout>
 
     <!-- Channel Preview Panel (glass, ambient glow from logo) -->
@@ -269,7 +270,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:gravity="center"
-        android:text="↑ ↓  Rows   •   ← →  Channels   •   OK  Watch   •   ★  Favorite"
+        android:text="↑ ↓  Channels   •   ← →  Categories   •   OK  Watch   •   ★  Favorite"
         android:textColor="#7A8699"
         android:textSize="13sp" />
 </FrameLayout>

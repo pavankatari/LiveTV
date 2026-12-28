@@ -219,6 +219,9 @@ public class MainActivity extends Activity {
         } else if (!allChannels.isEmpty()) {
             applyFilter();
         }
+        if ("tv".equals(Prefs.getDeviceMode(this)) && !filteredChannels.isEmpty() && rowsContainer != null && rowsContainer.getChildCount() == 0) {
+            buildRows();
+        }
     }
 
     private void maybeCheckForUpdates() {
@@ -503,7 +506,7 @@ public class MainActivity extends Activity {
         card.setBackgroundResource(R.drawable.bg_card);
         card.setElevation(4f);
         card.setPadding((int) (10 * density), (int) (10 * density), (int) (10 * density), (int) (10 * density));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams((int) (200 * density), LinearLayout.LayoutParams.MATCH_PARENT);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams((int) (200 * density), LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.setMarginEnd((int) (10 * density));
         card.setLayoutParams(lp);
 

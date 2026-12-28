@@ -14,8 +14,8 @@ android {
         applicationId "com.livetv.app"
         minSdk 24
         targetSdk 34
-        versionCode 58
-        versionName "3.9.3"
+        versionCode 59
+        versionName "3.9.4"
     }
 
     signingConfigs {
