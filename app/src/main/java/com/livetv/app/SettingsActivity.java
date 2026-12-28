@@ -3,7 +3,6 @@ package com.livetv.app;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -27,6 +26,11 @@ public class SettingsActivity extends Activity {
                 "Playback",
                 "Video",
                 "Audio",
+                "Auto Quality",
+                "Custom Groups",
+                "Parental Control",
+                "Kids Mode",
+                "Channel Health",
                 "Updates",
                 "Crash Logs",
                 "App & Data"
@@ -36,6 +40,11 @@ public class SettingsActivity extends Activity {
                 PlaybackSettingsActivity.class,
                 VideoSettingsActivity.class,
                 AudioSettingsActivity.class,
+                AutoQualityActivity.class,
+                CustomGroupsActivity.class,
+                ParentalControlActivity.class,
+                KidsModeActivity.class,
+                ChannelHealthActivity.class,
                 UpdatesSettingsActivity.class,
                 CrashLogsSettingsActivity.class,
                 AppSettingsActivity.class

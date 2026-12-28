@@ -1,6 +1,7 @@
 package com.livetv.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
@@ -13,6 +14,7 @@ import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.GridView;
 import android.widget.ListView;
 import android.widget.LinearLayout;
@@ -368,6 +370,15 @@ public class MainActivity extends Activity {
         Set<String> favorites = Favorites.get(this);
         List<Channel> result = ChannelFilter.forCategorySelection(sourceFiltered, selectedCategory, favorites);
         result.removeIf(channel -> HiddenChannels.isHidden(this, channel));
+        if (Prefs.getKidsMode(this)) {
+            try {
+                org.json.JSONArray arr = new org.json.JSONArray(Prefs.getKidsAllowedGroups(this));
+                java.util.Set<String> allowed = new java.util.HashSet<>();
+                for (int i = 0; i < arr.length(); i++) allowed.add(arr.optString(i));
+                result.removeIf(channel -> channel.group == null || channel.group.isEmpty()
+                        || !allowed.contains(channel.group));
+            } catch (Exception ignored) {}
+        }
         filteredChannels.clear();
         filteredChannels.addAll(result);
         channelAdapter.notifyDataSetChanged();
@@ -638,6 +649,16 @@ public class MainActivity extends Activity {
     }
 
     private void startPlayer(int positionInFiltered) {
+        if (positionInFiltered < 0 || positionInFiltered >= filteredChannels.size()) return;
+        Channel channel = filteredChannels.get(positionInFiltered);
+        if (isParentalLocked(channel)) {
+            askParentalPin(() -> startPlayerDirect(positionInFiltered));
+            return;
+        }
+        startPlayerDirect(positionInFiltered);
+    }
+
+    private void startPlayerDirect(int positionInFiltered) {
         Intent intent = new Intent(this, PlayerActivity.class);
         if (ChannelFilter.CATEGORY_FAVORITES.equals(selectedCategory)) {
             intent.putExtra(PlayerActivity.EXTRA_MODE, ChannelFilter.MODE_FAVORITES);
@@ -650,6 +671,37 @@ public class MainActivity extends Activity {
         intent.putExtra(PlayerActivity.EXTRA_INDEX, positionInFiltered);
         intent.putExtra(PlayerActivity.EXTRA_SOURCE_ID, selectedSourceId);
         startActivity(intent);
+    }
+
+    private boolean isParentalLocked(Channel channel) {
+        try {
+            org.json.JSONArray arr = new org.json.JSONArray(Prefs.getParentalLocked(this));
+            for (int i = 0; i < arr.length(); i++) {
+                if (arr.optString(i).equals(channel.name)) return true;
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    private void askParentalPin(Runnable onSuccess) {
+        EditText input = new EditText(this);
+        input.setHint("Enter parental PIN");
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER |
+                android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        input.setSingleLine(true);
+        new AlertDialog.Builder(this)
+                .setTitle("Parental Control")
+                .setMessage("This channel is locked. Enter PIN to watch.")
+                .setView(input)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("OK", (d, w) -> {
+                    String pin = input.getText().toString().trim();
+                    if (pin.equals(Prefs.getParentalPin(this))) {
+                        onSuccess.run();
+                    } else {
+                        Toast.makeText(this, "Wrong PIN", Toast.LENGTH_SHORT).show();
+                    }
+                }).show();
     }
 
     private void refreshSourceFilter() {

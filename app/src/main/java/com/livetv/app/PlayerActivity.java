@@ -2,6 +2,10 @@ package com.livetv.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.app.PictureInPictureParams;
 import android.content.ActivityNotFoundException;
 import android.content.pm.ActivityInfo;
@@ -177,6 +181,8 @@ public class PlayerActivity extends Activity {
     private String category = "";
     private String query = "";
     private String sourceId = "";
+    private List<String> currentFailovers = new ArrayList<>();
+    private int failoverIndex = 0;
 
     private int sourceAttempt = 0;
     private String activeUserAgent = "";
@@ -197,6 +203,7 @@ public class PlayerActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
                 WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        createNotificationChannel();
 
         playerView = findViewById(R.id.playerView);
         bufferingProgress = findViewById(R.id.bufferingProgress);
@@ -273,6 +280,7 @@ public class PlayerActivity extends Activity {
         sourceId = getIntent().getStringExtra(EXTRA_SOURCE_ID);
         if (sourceId == null) sourceId = "";
         index = getIntent().getIntExtra(EXTRA_INDEX, -1);
+        String notifAction = getIntent().getAction();
 
         bufferingProgress.setVisibility(View.VISIBLE);
         new Thread(() -> {
@@ -297,6 +305,13 @@ public class PlayerActivity extends Activity {
                 }
                 initPlayer();
                 loadCurrentChannel();
+                if ("ACTION_PLAY_PAUSE".equals(notifAction)) {
+                    togglePlayPause();
+                } else if ("ACTION_NEXT".equals(notifAction)) {
+                    nextChannel();
+                } else if ("ACTION_PREV".equals(notifAction)) {
+                    previousChannel();
+                }
             });
         }).start();
     }
@@ -529,6 +544,8 @@ public class PlayerActivity extends Activity {
                 hasRenderedFirstFrame = true;
                 applyRotationForVideo(videoWidth(), videoHeight());
                 recordCurrentChannel();
+                showPlaybackNotification(playlist.isEmpty() || index < 0 || index >= playlist.size()
+                        ? null : playlist.get(index));
                 handler.removeCallbacks(firstFrameWatchdogRunnable);
                 if (player != null) {
                     playbackStatusText.setText(player.isPlaying()
@@ -573,6 +590,16 @@ public class PlayerActivity extends Activity {
                             + MediaSourceFactory.formatName(activeKind)
                             + " · " + (sourceAttempt + 1) + "/5"
                             + (player != null ? " · " + player.getBufferedPercentage() + "%" : ""));
+                    if (Prefs.getAutoQuality(PlayerActivity.this)) {
+                        int buffered = player.getBufferedPercentage();
+                        if (buffered < 30) {
+                            applyAutoQualityCap("480");
+                        } else if (buffered < 60) {
+                            applyAutoQualityCap("720");
+                        } else {
+                            applyAutoQualityCap("1080");
+                        }
+                    }
                 } else {
                     bufferingProgress.setVisibility(View.GONE);
                 }
@@ -1195,6 +1222,19 @@ public class PlayerActivity extends Activity {
         if (notify) Toast.makeText(this, "Video quality cap updated", Toast.LENGTH_SHORT).show();
     }
 
+    private void applyAutoQualityCap(String height) {
+        if (trackSelector == null) return;
+        TrackSelectionParameters.Builder params = trackSelector.buildUponParameters();
+        params.clearOverridesOfType(C.TRACK_TYPE_VIDEO);
+        try {
+            int h = Integer.parseInt(height);
+            params.setMaxVideoSize(h * 16 / 9, h);
+        } catch (NumberFormatException ignored) {
+            params.clearVideoSizeConstraints();
+        }
+        trackSelector.setParameters(params.build());
+    }
+
     private void showAspectRatioPicker() {
         String[] labels = {"Fit · show full picture", "Fill · stretch to screen", "Zoom · crop edges"};
         String[] values = {"fit", "fill", "zoom"};
@@ -1485,6 +1525,25 @@ public class PlayerActivity extends Activity {
         int next = sourceAttempt + 1;
         int maxAttempts = kinds.size() == 1 ? 3 : 5;
         if (next >= maxAttempts || (next >= kinds.size() && kinds.size() > 1)) {
+            // Try the next failover URL before giving up on this channel.
+            if (currentFailovers != null && !currentFailovers.isEmpty()
+                    && failoverIndex < currentFailovers.size() - 1) {
+                failoverIndex++;
+                String failoverUrl = currentFailovers.get(failoverIndex);
+                Channel current = playlist.get(index);
+                Channel switched = new Channel(current.name, failoverUrl, current.logo,
+                        current.group, current.tvgId, current.userAgent, current.referer,
+                        current.headers, current.manifestType, current.drmType,
+                        current.drmLicenseKey, current.drmLicenseData, current.drmHeaders,
+                        current.sourceId, current.sourceName, current.failoverUrls);
+                playlist.set(index, switched);
+                sourceAttempt = 0;
+                disabledAudio = false;
+                disabledVideo = false;
+                applyTrackDisabling();
+                restartSource();
+                return true;
+            }
             return false;
         }
         sourceAttempt = next;
@@ -1626,7 +1685,64 @@ public class PlayerActivity extends Activity {
         }
     }
 
+    /* ---------- Playback Notification (TV remote control from notification) ---------- */
+    private static final String NOTIF_CHANNEL = "livetv_playback";
+    private static final int NOTIF_ID = 1001;
+
+    private void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(NOTIF_CHANNEL,
+                    "LiveTV Playback", NotificationManager.IMPORTANCE_LOW);
+            channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            if (nm != null) nm.createNotificationChannel(channel);
+        }
+    }
+
+    private void showPlaybackNotification(Channel channel) {
+        Intent playPauseIntent = new Intent(this, PlayerActivity.class)
+                .setAction("ACTION_PLAY_PAUSE")
+                .putExtra(PlayerActivity.EXTRA_INDEX, index)
+                .putExtra(PlayerActivity.EXTRA_SOURCE_ID, sourceId);
+        Intent nextIntent = new Intent(this, PlayerActivity.class)
+                .setAction("ACTION_NEXT")
+                .putExtra(PlayerActivity.EXTRA_INDEX, index)
+                .putExtra(PlayerActivity.EXTRA_SOURCE_ID, sourceId);
+        Intent prevIntent = new Intent(this, PlayerActivity.class)
+                .setAction("ACTION_PREV")
+                .putExtra(PlayerActivity.EXTRA_INDEX, index)
+                .putExtra(PlayerActivity.EXTRA_SOURCE_ID, sourceId);
+
+        PendingIntent piPlayPause = PendingIntent.getActivity(this, 1, playPauseIntent,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent piNext = PendingIntent.getActivity(this, 2, nextIntent,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent piPrev = PendingIntent.getActivity(this, 3, prevIntent,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+
+        Notification.Builder builder = new Notification.Builder(this, NOTIF_CHANNEL)
+                .setSmallIcon(R.drawable.ic_launcher)
+                .setContentTitle(channel == null ? "LiveTV" : channel.name)
+                .setContentText("Now playing")
+                .setOngoing(true)
+                .setPriority(Notification.PRIORITY_LOW)
+                .addAction(R.drawable.ic_launcher, "Pause", piPlayPause)
+                .addAction(R.drawable.ic_launcher, "Next", piNext)
+                .addAction(R.drawable.ic_launcher, "Prev", piPrev);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            builder.setChannelId(NOTIF_CHANNEL);
+        }
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (nm != null) nm.notify(NOTIF_ID, builder.build());
+    }
+
+    private void hidePlaybackNotification() {
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (nm != null) nm.cancel(NOTIF_ID);
+    }
+
     private void releasePlayer() {
+        hidePlaybackNotification();
         cancelLoadWatchdog();
         handler.removeCallbacks(digitJumpRunnable);
         handler.removeCallbacks(hideOverlayRunnable);
@@ -1662,6 +1778,8 @@ public class PlayerActivity extends Activity {
             return;
         }
         Channel channel = playlist.get(index);
+        currentFailovers = new ArrayList<>(channel.failoverUrls);
+        failoverIndex = 0;
         PlaybackLogger.clear(this);
         Prefs.setLastChannel(this, channel.url, channel.name, channel.sourceId);
         if ("vlc".equals(Prefs.getPlaybackEngine(this))) {

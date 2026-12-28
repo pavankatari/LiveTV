@@ -26,6 +26,13 @@ public final class Prefs {
     private static final String KEY_STARTUP_CHANNEL_SOURCE = "startup_channel_source";
     private static final String KEY_LAST_UPDATE_CHECK = "last_update_check_ms";
     private static final String KEY_AUDIO_ONLY_DEFAULT = "audio_only_default";
+    private static final String KEY_CUSTOM_GROUPS = "custom_groups_json";
+    private static final String KEY_AUTO_QUALITY = "auto_quality_enabled";
+    private static final String KEY_PARENTAL_PIN = "parental_pin";
+    private static final String KEY_PARENTAL_LOCKED = "parental_locked_channels_json";
+    private static final String KEY_KIDS_MODE = "kids_mode_enabled";
+    private static final String KEY_KIDS_ALLOWED_GROUPS = "kids_allowed_groups_json";
+    private static final String KEY_HEALTH_CHECK = "channel_health_json";
 
     private Prefs() {}
 
@@ -228,5 +235,57 @@ public final class Prefs {
                 .putString(KEY_M3U, m3uUrl == null ? "" : m3uUrl.trim())
                 .putString(KEY_EPG, epgUrl == null ? "" : epgUrl.trim())
                 .apply();
+    }
+
+    /* --- Custom Channel Groups --- */
+    public static String getCustomGroups(Context context) {
+        return prefs(context).getString(KEY_CUSTOM_GROUPS, "[]");
+    }
+    public static void setCustomGroups(Context context, String json) {
+        prefs(context).edit().putString(KEY_CUSTOM_GROUPS, json).apply();
+    }
+
+    /* --- Auto Quality --- */
+    public static boolean getAutoQuality(Context context) {
+        return prefs(context).getBoolean(KEY_AUTO_QUALITY, false);
+    }
+    public static void setAutoQuality(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_AUTO_QUALITY, enabled).apply();
+    }
+
+    /* --- Parental Control --- */
+    public static String getParentalPin(Context context) {
+        return prefs(context).getString(KEY_PARENTAL_PIN, "");
+    }
+    public static void setParentalPin(Context context, String pin) {
+        prefs(context).edit().putString(KEY_PARENTAL_PIN, pin == null ? "" : pin).apply();
+    }
+    public static String getParentalLocked(Context context) {
+        return prefs(context).getString(KEY_PARENTAL_LOCKED, "[]");
+    }
+    public static void setParentalLocked(Context context, String json) {
+        prefs(context).edit().putString(KEY_PARENTAL_LOCKED, json).apply();
+    }
+
+    /* --- Kids Mode --- */
+    public static boolean getKidsMode(Context context) {
+        return prefs(context).getBoolean(KEY_KIDS_MODE, false);
+    }
+    public static void setKidsMode(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_KIDS_MODE, enabled).apply();
+    }
+    public static String getKidsAllowedGroups(Context context) {
+        return prefs(context).getString(KEY_KIDS_ALLOWED_GROUPS, "[]");
+    }
+    public static void setKidsAllowedGroups(Context context, String json) {
+        prefs(context).edit().putString(KEY_KIDS_ALLOWED_GROUPS, json).apply();
+    }
+
+    /* --- Channel Health Check --- */
+    public static String getChannelHealth(Context context) {
+        return prefs(context).getString(KEY_HEALTH_CHECK, "{}");
+    }
+    public static void setChannelHealth(Context context, String json) {
+        prefs(context).edit().putString(KEY_HEALTH_CHECK, json).apply();
     }
 }

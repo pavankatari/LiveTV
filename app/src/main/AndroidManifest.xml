@@ -106,5 +106,25 @@
             android:name=".StartupChannelPickerActivity"
             android:configChanges="keyboardHidden|orientation|screenSize"
             android:exported="false" />
+        <activity
+            android:name=".CustomGroupsActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:exported="false" />
+        <activity
+            android:name=".ParentalControlActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:exported="false" />
+        <activity
+            android:name=".KidsModeActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:exported="false" />
+        <activity
+            android:name=".ChannelHealthActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:exported="false" />
+        <activity
+            android:name=".AutoQualityActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:exported="false" />
     </application>
 </manifest>

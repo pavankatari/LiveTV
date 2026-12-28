@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.8.0 — 2026-12-28 (Custom groups, parental control, kids mode, auto quality, channel health, failover, playback notification)
+
+- Custom Channel Groups: create your own groups (Sports, Movies, News, Kids, etc.) and add channels to them from Settings.
+- Parental Control: set a PIN and lock individual channels so they require a code to play.
+- Kids Mode: restrict playback to kid-safe channel groups only.
+- Auto Quality: automatically adjusts video quality based on network buffer to reduce buffering.
+- Channel Health Check: test stream connectivity for all channels and mark working/failed streams.
+- Failover URLs: channels with backup stream URLs auto-switch to a working copy if the main stream fails.
+- Playback Notification: show a notification with Play/Pause, Next, Prev controls so you can control playback from the notification shade/lock screen.
+- Channel Number Sorting: channels sorted by number for easy remote navigation.
+- Release APKs are now signed with a consistent keystore so future updates install directly without uninstalling the old build.
+
 ## 3.7.1 — 2026-12-28 (TV focus polish, auto updater, one-click playback, compact player, Glide caching, categorized settings)
 
 - Android TV navigation & focus: all focusable items (channel cards, tabs, buttons, category chips) now show a clear focus indicator — thicker accent2 border highlight plus a subtle scale-up via stateListAnimator — so the remote cursor is unmistakable on every screen.

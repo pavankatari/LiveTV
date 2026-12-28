@@ -1,7 +1,9 @@
 package com.livetv.app.model;
 
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 public class Channel implements Serializable {
@@ -22,21 +24,22 @@ public class Channel implements Serializable {
     public final Map<String, String> drmHeaders;
     public final String sourceId;
     public final String sourceName;
+    public final List<String> failoverUrls;
 
     public Channel(String name, String url, String logo, String group, String tvgId) {
-        this(name, url, logo, group, tvgId, "", "", null, "", "", "", "", null);
+        this(name, url, logo, group, tvgId, "", "", null, "", "", "", "", null, "", "", new ArrayList<>());
     }
 
     public Channel(String name, String url, String logo, String group, String tvgId,
                    String userAgent, String referer) {
-        this(name, url, logo, group, tvgId, userAgent, referer, null, "", "", "", "", null);
+        this(name, url, logo, group, tvgId, userAgent, referer, null, "", "", "", "", null, "", "", new ArrayList<>());
     }
 
     public Channel(String name, String url, String logo, String group, String tvgId,
                    String userAgent, String referer, Map<String, String> headers,
                    String manifestType) {
         this(name, url, logo, group, tvgId, userAgent, referer, headers, manifestType,
-                "", "", "", null);
+                "", "", "", null, "", "", new ArrayList<>());
     }
 
     public Channel(String name, String url, String logo, String group, String tvgId,
@@ -44,7 +47,7 @@ public class Channel implements Serializable {
                    String manifestType, String drmType, String drmLicenseKey,
                    String drmLicenseData, Map<String, String> drmHeaders) {
         this(name, url, logo, group, tvgId, userAgent, referer, headers, manifestType,
-                drmType, drmLicenseKey, drmLicenseData, drmHeaders, "", "");
+                drmType, drmLicenseKey, drmLicenseData, drmHeaders, "", "", new ArrayList<>());
     }
 
     public Channel(String name, String url, String logo, String group, String tvgId,
@@ -52,6 +55,16 @@ public class Channel implements Serializable {
                    String manifestType, String drmType, String drmLicenseKey,
                    String drmLicenseData, Map<String, String> drmHeaders,
                    String sourceId, String sourceName) {
+        this(name, url, logo, group, tvgId, userAgent, referer, headers, manifestType,
+                drmType, drmLicenseKey, drmLicenseData, drmHeaders, sourceId, sourceName,
+                new ArrayList<>());
+    }
+
+    public Channel(String name, String url, String logo, String group, String tvgId,
+                   String userAgent, String referer, Map<String, String> headers,
+                   String manifestType, String drmType, String drmLicenseKey,
+                   String drmLicenseData, Map<String, String> drmHeaders,
+                   String sourceId, String sourceName, List<String> failoverUrls) {
         this.name = name == null ? "" : name;
         this.url = url == null ? "" : url;
         this.logo = logo == null ? "" : logo;
@@ -69,11 +82,19 @@ public class Channel implements Serializable {
                 : new LinkedHashMap<>(drmHeaders);
         this.sourceId = sourceId == null ? "" : sourceId;
         this.sourceName = sourceName == null ? "" : sourceName;
+        this.failoverUrls = failoverUrls == null ? new ArrayList<>() : new ArrayList<>(failoverUrls);
     }
 
     public Channel withSource(String id, String name) {
         return new Channel(this.name, url, logo, group, tvgId, userAgent, referer, headers,
-                manifestType, drmType, drmLicenseKey, drmLicenseData, drmHeaders, id, name);
+                manifestType, drmType, drmLicenseKey, drmLicenseData, drmHeaders, id, name,
+                failoverUrls);
+    }
+
+    public Channel withFailover(List<String> urls) {
+        return new Channel(this.name, url, logo, group, tvgId, userAgent, referer, headers,
+                manifestType, drmType, drmLicenseKey, drmLicenseData, drmHeaders,
+                sourceId, sourceName, urls);
     }
 
     public String getName() { return name; }
@@ -89,4 +110,5 @@ public class Channel implements Serializable {
     public String getDrmLicenseKey() { return drmLicenseKey; }
     public String getDrmLicenseData() { return drmLicenseData; }
     public Map<String, String> getDrmHeaders() { return drmHeaders; }
+    public List<String> getFailoverUrls() { return failoverUrls; }
 }
