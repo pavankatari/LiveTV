@@ -7,10 +7,13 @@ import android.content.ActivityNotFoundException;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.net.Uri;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.GestureDetector;
@@ -34,6 +37,7 @@ import androidx.media3.common.C;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.Tracks;
+import androidx.media3.common.VideoSize;
 import androidx.media3.common.TrackSelectionOverride;
 import androidx.media3.common.TrackSelectionParameters;
 import androidx.media3.ui.AspectRatioFrameLayout;
@@ -61,6 +65,8 @@ import org.videolan.libvlc.Media;
 import org.videolan.libvlc.MediaPlayer;
 import org.videolan.libvlc.util.VLCVideoLayout;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -118,6 +124,11 @@ public class PlayerActivity extends Activity {
     private boolean useVlcEngine = false;
     private WifiManager.MulticastLock multicastLock;
     private Button btnVlcPlayer;
+    private Button btnQuickPip;
+    private Button btnRotateScreen;
+    private Button btnReloadStream;
+    private Button btnCaptureFrame;
+    private Button btnShareChannel;
 
 
     private ExoPlayer player;
@@ -193,6 +204,17 @@ public class PlayerActivity extends Activity {
         btnFavoriteChannel = findViewById(R.id.btnFavoriteChannel);
         btnPlayerOptions = findViewById(R.id.btnPlayerOptions);
         btnPlayerOptions.setOnClickListener(v -> showPlayerOptions());
+        btnQuickPip = findViewById(R.id.btnQuickPip);
+        if (btnQuickPip != null) btnQuickPip.setOnClickListener(v -> enterPictureInPicture());
+        btnRotateScreen = findViewById(R.id.btnRotateScreen);
+        if (btnRotateScreen != null) btnRotateScreen.setOnClickListener(v -> cycleRotationMode());
+        btnReloadStream = findViewById(R.id.btnReloadStream);
+        if (btnReloadStream != null) btnReloadStream.setOnClickListener(v -> reloadStream());
+        btnCaptureFrame = findViewById(R.id.btnCaptureFrame);
+        if (btnCaptureFrame != null) btnCaptureFrame.setOnClickListener(v -> captureFrame());
+        btnShareChannel = findViewById(R.id.btnShareChannel);
+        if (btnShareChannel != null) btnShareChannel.setOnClickListener(v -> shareChannel());
+        updateRotateButton();
         btnExternalPlayer = findViewById(R.id.btnExternalPlayer);
         btnExternalPlayer.setOnClickListener(v -> openExternalPlayer());
         vlcLayout = findViewById(R.id.vlcLayout);
@@ -298,6 +320,7 @@ public class PlayerActivity extends Activity {
     private final MediaPlayer.EventListener vlcEventListener = event -> {
         int type = event.type;
         if (type == MediaPlayer.Event.Playing) {
+            applyRotationForVideo(vlcVideoWidth(), vlcVideoHeight());
             recordCurrentChannel();
             cancelLoadWatchdog();
             playbackStatusText.setText("LIVE · PLAYING");
@@ -489,6 +512,7 @@ public class PlayerActivity extends Activity {
             @Override
             public void onRenderedFirstFrame() {
                 hasRenderedFirstFrame = true;
+                applyRotationForVideo(videoWidth(), videoHeight());
                 recordCurrentChannel();
                 handler.removeCallbacks(firstFrameWatchdogRunnable);
                 if (player != null && player.getPlaybackState() == Player.STATE_READY) {
@@ -496,6 +520,11 @@ public class PlayerActivity extends Activity {
                             ? "LIVE · VIDEO" : "VIDEO READY · PAUSED");
                 }
                 PlaybackLogger.append(PlayerActivity.this, "Player.Listener confirmed rendered video frame.");
+            }
+
+            @Override
+            public void onVideoSizeChanged(VideoSize videoSize) {
+                applyRotationForVideo(videoSize.width, videoSize.height);
             }
 
             @Override
@@ -608,7 +637,9 @@ public class PlayerActivity extends Activity {
         String[] options = {"Channel guide", "Audio track", "Video track", "Subtitles", "Video quality", "Aspect ratio",
                 "Playback speed",
                 statsVisible ? "Hide playback stats" : "Show playback stats", timer,
-                "Picture in picture"};
+                "Picture in picture",
+                "Screen rotation · " + rotationLabel(Prefs.getRotationMode(this)),
+                "Reload stream", "Capture frame", "Share channel"};
         new AlertDialog.Builder(this)
                 .setTitle("Player options")
                 .setItems(options, (dialog, which) -> {
@@ -621,8 +652,156 @@ public class PlayerActivity extends Activity {
                     else if (which == 6) showPlaybackSpeedPicker();
                     else if (which == 7) setStatsVisible(!statsVisible);
                     else if (which == 8) showSleepTimerPicker();
-                    else enterPictureInPicture();
+                    else if (which == 9) enterPictureInPicture();
+                    else if (which == 10) cycleRotationMode();
+                    else if (which == 11) reloadStream();
+                    else if (which == 12) captureFrame();
+                    else shareChannel();
                 }).show();
+    }
+
+    private boolean isTvMode() {
+        return "tv".equals(Prefs.getDeviceMode(this));
+    }
+
+    private void applyRotationForVideo(int width, int height) {
+        if (isInPictureInPictureMode()) {
+            return;
+        }
+        if (isTvMode()) {
+            try {
+                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+            } catch (Exception ignored) {
+            }
+            return;
+        }
+        String rotationMode = Prefs.getRotationMode(this);
+        int orientation;
+        if ("landscape".equals(rotationMode)) {
+            orientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+        } else if ("portrait".equals(rotationMode)) {
+            orientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT;
+        } else if ("free".equals(rotationMode)) {
+            orientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+        } else {
+            orientation = height > width
+                    ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                    : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+        }
+        try {
+            setRequestedOrientation(orientation);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private String rotationLabel(String value) {
+        if ("landscape".equals(value)) return "Landscape";
+        if ("portrait".equals(value)) return "Portrait";
+        if ("free".equals(value)) return "Free";
+        return "Auto";
+    }
+
+    private void updateRotateButton() {
+        if (btnRotateScreen == null) return;
+        String mode = Prefs.getRotationMode(this);
+        String shortLabel = "landscape".equals(mode) ? "Land"
+                : "portrait".equals(mode) ? "Port"
+                : "free".equals(mode) ? "Free" : "Auto";
+        btnRotateScreen.setText("⟳  " + shortLabel);
+    }
+
+    private void cycleRotationMode() {
+        String current = Prefs.getRotationMode(this);
+        String next;
+        if ("auto".equals(current)) next = "landscape";
+        else if ("landscape".equals(current)) next = "portrait";
+        else if ("portrait".equals(current)) next = "free";
+        else next = "auto";
+        Prefs.setRotationMode(this, next);
+        updateRotateButton();
+        applyRotationForVideo(videoWidth(), videoHeight());
+        Toast.makeText(this, "Screen rotation: " + rotationLabel(next),
+                Toast.LENGTH_SHORT).show();
+    }
+
+    private int videoWidth() {
+        if (useVlcEngine) return vlcVideoWidth();
+        if (player == null) return 0;
+        try {
+            return player.getVideoSize().width;
+        } catch (Exception ignored) {
+            return 0;
+        }
+    }
+
+    private int videoHeight() {
+        if (useVlcEngine) return vlcVideoHeight();
+        if (player == null) return 0;
+        try {
+            return player.getVideoSize().height;
+        } catch (Exception ignored) {
+            return 0;
+        }
+    }
+
+    private int vlcVideoWidth() {
+        // LibVLC 3.6 exposes no video size; 0x0 makes Auto rotation pick landscape.
+        return 0;
+    }
+
+    private int vlcVideoHeight() {
+        return 0;
+    }
+
+    private void reloadStream() {
+        if (playlist.isEmpty()) return;
+        loadCurrentChannel();
+        showOverlay();
+        scheduleHideOverlay();
+        Toast.makeText(this, "Reloading stream", Toast.LENGTH_SHORT).show();
+    }
+
+    private void shareChannel() {
+        if (playlist.isEmpty() || index < 0 || index >= playlist.size()) return;
+        Channel channel = playlist.get(index);
+        Intent intent = new Intent(Intent.ACTION_SEND);
+        intent.setType("text/plain");
+        intent.putExtra(Intent.EXTRA_SUBJECT, channel.name);
+        intent.putExtra(Intent.EXTRA_TEXT, channel.name + "\n" + channel.url);
+        try {
+            startActivity(Intent.createChooser(intent, "Share channel"));
+        } catch (ActivityNotFoundException error) {
+            Toast.makeText(this, "No app available to share with", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void captureFrame() {
+        View source = useVlcEngine ? vlcLayout : playerView;
+        if (source == null || source.getWidth() == 0 || source.getHeight() == 0) {
+            Toast.makeText(this, "Video is not ready to capture yet", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            Bitmap bitmap = Bitmap.createBitmap(source.getWidth(), source.getHeight(),
+                    Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bitmap);
+            source.draw(canvas);
+            File dir = new File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "LiveTV");
+            if (!dir.exists()) dir.mkdirs();
+            File out = new File(dir, "LiveTV_" + System.currentTimeMillis() + ".png");
+            FileOutputStream stream = new FileOutputStream(out);
+            try {
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream);
+            } finally {
+                stream.close();
+            }
+            bitmap.recycle();
+            Toast.makeText(this, "Frame saved: " + out.getAbsolutePath(),
+                    Toast.LENGTH_LONG).show();
+        } catch (Exception error) {
+            Toast.makeText(this, "Capture failed: " + error.getMessage(),
+                    Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void enterPictureInPicture() {
@@ -1465,8 +1644,8 @@ public class PlayerActivity extends Activity {
     private void syncFavoriteButton(Channel channel) {
         if (btnFavoriteChannel == null || channel == null) return;
         boolean favorite = Favorites.isFavorite(this, channel);
-        btnFavoriteChannel.setText(favorite ? "★ In Favorites" : "☆ Add to Favorites");
-        btnFavoriteChannel.setTextColor(favorite ? getColor(R.color.accent) : 0xFFFFFFFF);
+        btnFavoriteChannel.setText(favorite ? "★ Favorited" : "☆ Favorite");
+        btnFavoriteChannel.setTextColor(favorite ? getColor(R.color.gold) : 0xFFFFFFFF);
     }
 
     private void showError(String message) {
@@ -1583,10 +1762,10 @@ public class PlayerActivity extends Activity {
         }
         if (useVlcEngine) {
             if (vlcPlayer != null) {
-                btnPlayPause.setText(vlcPlayer.isPlaying() ? "Pause" : "Play");
+                btnPlayPause.setText(vlcPlayer.isPlaying() ? "❚❚  Pause" : "▶  Play");
             }
         } else if (player != null) {
-            btnPlayPause.setText(player.isPlaying() ? "Pause" : "Play");
+            btnPlayPause.setText(player.isPlaying() ? "❚❚  Pause" : "▶  Play");
         }
     }
 

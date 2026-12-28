@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.1.0 — 2026-12-28 (player glass look, quick options, phone auto-rotate)
+
+- Player look rebuilt glass everywhere: floating glass top/bottom panels with
+  elevation, top/bottom scrims over the video, gradient LIVE badge and status
+  pill, gradient Play/Pause and primary action buttons, glass error panel.
+- New quick action buttons in the player: PiP, screen rotation, Reload,
+  Capture frame, Share, alongside Favorite, VLC Engine and More options.
+- More options menu entries: Screen rotation, Reload stream, Capture frame
+  (saves a PNG of the current video frame under Pictures/LiveTV in the app
+  folder), Share channel.
+- Phone auto-rotate during playback: when a landscape video starts on phone
+  mode the screen switches to (sensor) landscape automatically, portrait
+  videos stay sensor-portrait; rotation can be cycled Auto / Landscape /
+  Portrait / Free from the player quick button or options menu and is
+  remembered. TV mode stays landscape-locked as before.
+
 ## 3.0.0 — 2026-12-28 (glass interface rewrite)
 
 - Whole-interface glass rewrite: translucent glass cards, buttons, inputs and

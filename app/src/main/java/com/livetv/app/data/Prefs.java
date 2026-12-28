@@ -19,6 +19,7 @@ public final class Prefs {
     private static final String KEY_LAST_SOURCE = "last_channel_source";
     private static final String KEY_VIDEO_QUALITY = "video_quality_cap";
     private static final String KEY_ASPECT_RATIO = "aspect_ratio";
+    private static final String KEY_ROTATION = "rotation_mode";
 
     private Prefs() {}
 
@@ -128,6 +129,16 @@ public final class Prefs {
     public static void setAspectRatio(Context context, String value) {
         prefs(context).edit().putString(KEY_ASPECT_RATIO,
                 value == null || value.isEmpty() ? "fit" : value).apply();
+    }
+
+    public static String getRotationMode(Context context) {
+        String value = prefs(context).getString(KEY_ROTATION, "auto");
+        return value == null || value.isEmpty() ? "auto" : value;
+    }
+
+    public static void setRotationMode(Context context, String value) {
+        prefs(context).edit()
+                .putString(KEY_ROTATION, value == null ? "auto" : value).apply();
     }
 
     public static void setLastChannel(Context context, String url, String name) {
