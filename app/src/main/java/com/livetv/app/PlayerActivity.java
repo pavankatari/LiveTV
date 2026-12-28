@@ -1731,7 +1731,7 @@ public class PlayerActivity extends Activity {
         channelNameText.setText(channel.name);
         if (channelLogo != null) {
             channelLogo.setVisibility(channel.logo == null || channel.logo.isEmpty() ? View.GONE : View.VISIBLE);
-            if (channel.logo != null && !channel.logo.isEmpty()) LogoLoader.getInstance().load(channel.logo, channelLogo);
+            if (channel.logo != null && !channel.logo.isEmpty()) LogoLoader.getInstance().load(channelLogo.getContext(), channel.logo, channelLogo);
         }
         String meta = (index + 1) + " / " + playlist.size();
         if (channel.group != null && !channel.group.trim().isEmpty()) meta += "  •  " + channel.group;

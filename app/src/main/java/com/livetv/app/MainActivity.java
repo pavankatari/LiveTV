@@ -24,12 +24,14 @@ import android.widget.Toast;
 import com.livetv.app.data.ChannelFilter;
 import com.livetv.app.data.EpgStore;
 import com.livetv.app.data.Favorites;
+import com.livetv.app.data.HiddenChannels;
 import com.livetv.app.data.PlaylistStore;
 import com.livetv.app.data.Prefs;
 import com.livetv.app.data.RecentChannels;
 import com.livetv.app.model.Channel;
 import com.livetv.app.model.PlaylistSource;
 import com.livetv.app.ui.ChannelAdapter;
+import com.livetv.app.util.ChannelActions;
 import com.livetv.app.util.LogoLoader;
 
 import java.util.ArrayList;
@@ -114,9 +116,11 @@ public class MainActivity extends Activity {
 
             @Override
             public void onChannelLongClick(Channel channel, int position) {
-                if (position >= 0 && position < filteredChannels.size()) {
-                    toggleFavorite(filteredChannels.get(position));
-                }
+                if (position < 0 || position >= filteredChannels.size()) return;
+                Channel target = filteredChannels.get(position);
+                ChannelActions.showOptions(MainActivity.this, target,
+                        () -> startPlayer(position),
+                        () -> applyFilter());
             }
 
             @Override
@@ -351,6 +355,7 @@ public class MainActivity extends Activity {
         }
         Set<String> favorites = Favorites.get(this);
         List<Channel> result = ChannelFilter.forCategorySelection(sourceFiltered, selectedCategory, favorites);
+        result.removeIf(channel -> HiddenChannels.isHidden(this, channel));
         filteredChannels.clear();
         filteredChannels.addAll(result);
         channelAdapter.notifyDataSetChanged();
@@ -435,7 +440,7 @@ public class MainActivity extends Activity {
         String meta = channel.group == null || channel.group.isEmpty() ? "Live channel" : channel.group;
         if (channel.sourceName != null && !channel.sourceName.isEmpty()) meta += "  ·  " + channel.sourceName;
         previewChannelMeta.setText(meta);
-        LogoLoader.getInstance().load(channel.logo, previewLogo);
+        LogoLoader.getInstance().load(previewLogo.getContext(), channel.logo, previewLogo);
         EpgStore.NowNext schedule = EpgStore.getInstance().getNowNext(channel);
         if (schedule == null) {
             previewNowNext.setText("Programme guide\n\nNo schedule information available for this channel.");
@@ -472,7 +477,7 @@ public class MainActivity extends Activity {
             logo.setBackgroundResource(R.drawable.bg_logo_tile);
             logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
             logo.setContentDescription(channel.name + " logo");
-            LogoLoader.getInstance().load(channel.logo, logo);
+            LogoLoader.getInstance().load(logo.getContext(), channel.logo, logo);
             card.addView(logo);
 
             LinearLayout labels = new LinearLayout(this);

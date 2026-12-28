@@ -1,5 +1,6 @@
 package com.livetv.app.util;
 
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Handler;
@@ -7,7 +8,10 @@ import android.os.Looper;
 import android.util.LruCache;
 import android.widget.ImageView;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.security.MessageDigest;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.Collections;
@@ -22,6 +26,7 @@ public final class LogoLoader {
     private final LruCache<String, Bitmap> cache;
     private final ExecutorService executor = Executors.newFixedThreadPool(3);
     private final Set<String> inFlight = Collections.synchronizedSet(new HashSet<String>());
+    private volatile File diskDir;
     private final Handler main = new Handler(Looper.getMainLooper());
 
     private LogoLoader() {
@@ -40,6 +45,11 @@ public final class LogoLoader {
     }
 
     public void load(final String url, final ImageView target) {
+        load(null, url, target);
+    }
+
+    public void load(final Context context, final String url, final ImageView target) {
+        initDisk(context);
         if (target == null) {
             return;
         }
@@ -62,23 +72,31 @@ public final class LogoLoader {
         }
         executor.execute(() -> {
             Bitmap bitmap = null;
-            HttpURLConnection connection = null;
-            try {
-                URL targetUrl = new URL(url);
-                connection = (HttpURLConnection) targetUrl.openConnection();
-                connection.setInstanceFollowRedirects(true);
-                connection.setConnectTimeout(8000);
-                connection.setReadTimeout(8000);
-                connection.setRequestProperty("User-Agent", "LiveTV/1.0 Android");
-                if (connection.getResponseCode() == 200) {
-                    try (InputStream in = connection.getInputStream()) {
-                        bitmap = BitmapFactory.decodeStream(in);
+            File diskFile = fileFor(url);
+            if (diskFile != null && diskFile.exists()) {
+                bitmap = BitmapFactory.decodeFile(diskFile.getAbsolutePath());
+            }
+            if (bitmap == null) {
+                HttpURLConnection connection = null;
+                try {
+                    URL targetUrl = new URL(url);
+                    connection = (HttpURLConnection) targetUrl.openConnection();
+                    connection.setInstanceFollowRedirects(true);
+                    connection.setConnectTimeout(8000);
+                    connection.setReadTimeout(8000);
+                    connection.setRequestProperty("User-Agent", "LiveTV/1.0 Android");
+                    if (connection.getResponseCode() == 200) {
+                        try (InputStream in = connection.getInputStream()) {
+                            bitmap = BitmapFactory.decodeStream(in);
+                        }
                     }
+                } catch (Exception ignored) {
+                    bitmap = null;
+                } finally {
+                    if (connection != null) connection.disconnect();
+                    inFlight.remove(url);
                 }
-            } catch (Exception ignored) {
-                bitmap = null;
-            } finally {
-                if (connection != null) connection.disconnect();
+            } else {
                 inFlight.remove(url);
             }
             if (bitmap != null && (bitmap.getWidth() > 480 || bitmap.getHeight() > 480)) {
@@ -90,6 +108,14 @@ public final class LogoLoader {
             final Bitmap result = bitmap;
             if (result != null) {
                 cache.put(url, result);
+                if (diskFile != null && !diskFile.exists()) {
+                    try {
+                        FileOutputStream out = new FileOutputStream(diskFile);
+                        result.compress(Bitmap.CompressFormat.PNG, 90, out);
+                        out.close();
+                    } catch (Exception ignored) {
+                    }
+                }
                 main.post(() -> {
                     if (url.equals(target.getTag())) {
                         target.setImageBitmap(result);
@@ -97,5 +123,28 @@ public final class LogoLoader {
                 });
             }
         });
+    }
+
+    private void initDisk(Context context) {
+        if (diskDir != null || context == null) return;
+        try {
+            File dir = new File(context.getCacheDir(), "logos");
+            if (!dir.exists()) dir.mkdirs();
+            diskDir = dir;
+        } catch (Exception ignored) {
+        }
+    }
+
+    private File fileFor(String url) {
+        if (diskDir == null) return null;
+        try {
+            MessageDigest digest = MessageDigest.getInstance("MD5");
+            byte[] hash = digest.digest(url.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder name = new StringBuilder();
+            for (byte b : hash) name.append(String.format("%02x", b & 0xff));
+            return new File(diskDir, name.toString() + ".png");
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 }

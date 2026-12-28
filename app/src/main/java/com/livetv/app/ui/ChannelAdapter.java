@@ -117,7 +117,7 @@ public class ChannelAdapter extends BaseAdapter {
             else meta += "  ·  " + channel.sourceName;
         }
         holder.meta.setText(meta);
-        LogoLoader.getInstance().load(channel.logo, holder.logo);
+        LogoLoader.getInstance().load(holder.logo.getContext(), channel.logo, holder.logo);
         return view;
     }
 }

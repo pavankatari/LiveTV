@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.3.0 — 2026-12-28 (search history, long-press channel menu, icon disk cache)
+
+- DASH ClearKey fix from 3.2.3-3.2.7 confirmed working on device.
+- Search history: recent queries (last 12) appear as chips on the search
+  screen when the box is empty; tap a chip to search again, Clear wipes all.
+  Queries are recorded on search action or when a result is opened.
+- Long-press any channel (home grid and search results) for a menu: Watch,
+  Add/Remove Favorites, Channel info (group/source/host + NOW/NEXT),
+  Share, Copy stream URL, Hide/Unhide channel. Hidden channels disappear
+  from home and search; Settings gains "Unhide all channels".
+- Channel icons now use a two-level cache: memory LRU plus a disk cache in
+  the app cache folder, so logos survive app restarts and are not
+  re-downloaded on every visit.
+
 ## 3.2.7 — 2026-12-28 (strip Widevine pssh in rewritten manifests)
 
 - The ClearKey manifest rewrite now also removes <cenc:pssh> elements, so

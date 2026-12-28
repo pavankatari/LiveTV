@@ -16,6 +16,7 @@ import android.widget.Toast;
 
 import com.livetv.app.data.EpgStore;
 import com.livetv.app.data.Favorites;
+import com.livetv.app.data.HiddenChannels;
 import com.livetv.app.data.PlaylistStore;
 import com.livetv.app.data.Prefs;
 import com.livetv.app.model.PlaylistSource;
@@ -58,6 +59,7 @@ public class SettingsActivity extends Activity {
         Button btnEpg = findViewById(R.id.btnEpg);
         Button btnSample = findViewById(R.id.btnSample);
         Button btnClearFav = findViewById(R.id.btnClearFav);
+        Button btnUnhideAll = findViewById(R.id.btnUnhideAll);
         btnEngineCycle = findViewById(R.id.btnEngineCycle);
         btnContainerCycle = findViewById(R.id.btnContainerCycle);
         btnBufferCycle = findViewById(R.id.btnBufferCycle);
@@ -82,6 +84,12 @@ public class SettingsActivity extends Activity {
             Favorites.clear(this);
             setStatus("Favorites cleared.");
         });
+        if (btnUnhideAll != null) {
+            btnUnhideAll.setOnClickListener(v -> {
+                HiddenChannels.clear(this);
+                setStatus("All hidden channels are visible again.");
+            });
+        }
 
         btnEngineCycle.setOnClickListener(v -> {
             String next = nextValue(Prefs.getPlaybackEngine(this),

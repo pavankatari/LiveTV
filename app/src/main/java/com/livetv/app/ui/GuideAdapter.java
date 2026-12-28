@@ -89,7 +89,7 @@ public class GuideAdapter extends BaseAdapter {
             holder.nowText.setText("Now: --");
             holder.nextText.setText("Next: --");
         }
-        LogoLoader.getInstance().load(channel.logo, holder.logo);
+        LogoLoader.getInstance().load(holder.logo.getContext(), channel.logo, holder.logo);
         return view;
     }
 }
