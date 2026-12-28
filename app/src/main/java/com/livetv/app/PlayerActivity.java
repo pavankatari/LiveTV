@@ -108,6 +108,8 @@ public class PlayerActivity extends Activity {
     private TextView pausedText;
     private LinearLayout topInfo;
     private LinearLayout bottomInfo;
+    private View scrimTop;
+    private View scrimBottom;
     private TextView channelNameText;
     private ImageView channelLogo;
     private TextView channelMetaText;
@@ -194,6 +196,8 @@ public class PlayerActivity extends Activity {
         pausedText = findViewById(R.id.pausedText);
         topInfo = findViewById(R.id.topInfo);
         bottomInfo = findViewById(R.id.bottomInfo);
+        scrimTop = findViewById(R.id.scrimTop);
+        scrimBottom = findViewById(R.id.scrimBottom);
         channelNameText = findViewById(R.id.channelNameText);
         channelLogo = findViewById(R.id.channelLogo);
         channelMetaText = findViewById(R.id.channelMetaText);
@@ -208,23 +212,11 @@ public class PlayerActivity extends Activity {
         if (btnQuickPip != null) btnQuickPip.setOnClickListener(v -> enterPictureInPicture());
         btnRotateScreen = findViewById(R.id.btnRotateScreen);
         if (btnRotateScreen != null) btnRotateScreen.setOnClickListener(v -> cycleRotationMode());
-        btnReloadStream = findViewById(R.id.btnReloadStream);
-        if (btnReloadStream != null) btnReloadStream.setOnClickListener(v -> reloadStream());
-        btnCaptureFrame = findViewById(R.id.btnCaptureFrame);
-        if (btnCaptureFrame != null) btnCaptureFrame.setOnClickListener(v -> captureFrame());
-        btnShareChannel = findViewById(R.id.btnShareChannel);
-        if (btnShareChannel != null) btnShareChannel.setOnClickListener(v -> shareChannel());
         updateRotateButton();
         btnExternalPlayer = findViewById(R.id.btnExternalPlayer);
         btnExternalPlayer.setOnClickListener(v -> openExternalPlayer());
         vlcLayout = findViewById(R.id.vlcLayout);
-        Button btnVlcEngine = findViewById(R.id.btnVlcEngine);
-        btnVlcEngine.setOnClickListener(v -> {
-            useVlcEngine = true;
-            if (!playlist.isEmpty()) {
-                loadCurrentChannel();
-            }
-        });
+        // VLC/Exo engine toggle moved to the More options menu.
         btnVlcPlayer = findViewById(R.id.btnVlcPlayer);
         btnVlcPlayer.setOnClickListener(v -> launchVlcPlayer());
 
@@ -515,9 +507,9 @@ public class PlayerActivity extends Activity {
                 applyRotationForVideo(videoWidth(), videoHeight());
                 recordCurrentChannel();
                 handler.removeCallbacks(firstFrameWatchdogRunnable);
-                if (player != null && player.getPlaybackState() == Player.STATE_READY) {
+                if (player != null) {
                     playbackStatusText.setText(player.isPlaying()
-                            ? "LIVE · VIDEO" : "VIDEO READY · PAUSED");
+                            ? "LIVE · PLAYING" : "VIDEO READY · PAUSED");
                 }
                 PlaybackLogger.append(PlayerActivity.this, "Player.Listener confirmed rendered video frame.");
             }
@@ -626,7 +618,7 @@ public class PlayerActivity extends Activity {
             else playbackStatusText.setText("READY · NO TRACK");
         } else {
             playbackStatusText.setText(player != null && player.isPlaying()
-                    ? "READY · WAITING FOR VIDEO" : "VIDEO READY · PAUSED");
+                    ? "LIVE · PLAYING" : "VIDEO READY · PAUSED");
         }
     }
 
@@ -639,7 +631,8 @@ public class PlayerActivity extends Activity {
                 statsVisible ? "Hide playback stats" : "Show playback stats", timer,
                 "Picture in picture",
                 "Screen rotation · " + rotationLabel(Prefs.getRotationMode(this)),
-                "Reload stream", "Capture frame", "Share channel"};
+                "Reload stream", "Capture frame", "Share channel",
+                useVlcEngine ? "ExoPlayer engine" : "VLC Engine"};
         new AlertDialog.Builder(this)
                 .setTitle("Player options")
                 .setItems(options, (dialog, which) -> {
@@ -656,7 +649,11 @@ public class PlayerActivity extends Activity {
                     else if (which == 10) cycleRotationMode();
                     else if (which == 11) reloadStream();
                     else if (which == 12) captureFrame();
-                    else shareChannel();
+                    else if (which == 13) shareChannel();
+                    else {
+                        useVlcEngine = !useVlcEngine;
+                        if (!playlist.isEmpty()) loadCurrentChannel();
+                    }
                 }).show();
     }
 
@@ -823,6 +820,8 @@ public class PlayerActivity extends Activity {
         super.onPictureInPictureModeChanged(inPip, newConfig);
         if (topInfo != null) topInfo.setVisibility(inPip ? View.GONE : View.VISIBLE);
         if (bottomInfo != null) bottomInfo.setVisibility(inPip ? View.GONE : View.VISIBLE);
+        if (scrimTop != null) scrimTop.setVisibility(inPip ? View.GONE : View.VISIBLE);
+        if (scrimBottom != null) scrimBottom.setVisibility(inPip ? View.GONE : View.VISIBLE);
         View touchLayer = findViewById(R.id.touchLayer);
         if (touchLayer != null) touchLayer.setVisibility(inPip ? View.GONE : View.VISIBLE);
         if (!inPip) scheduleHideOverlay();
@@ -1290,41 +1289,33 @@ public class PlayerActivity extends Activity {
         return advanceSourceAttempt();
     }
 
+    private List<Integer> attemptKinds() {
+        List<Integer> kinds = new ArrayList<>();
+        int[] order = {initialKind, MediaSourceFactory.alternateKind(initialKind),
+                MediaSourceFactory.KIND_PROGRESSIVE, MediaSourceFactory.KIND_HLS,
+                MediaSourceFactory.KIND_DASH, MediaSourceFactory.KIND_SS};
+        for (int kind : order) {
+            if (!kinds.contains(kind)) kinds.add(kind);
+        }
+        return kinds;
+    }
+
     private boolean advanceSourceAttempt() {
         if (playlist.isEmpty() || index < 0 || index >= playlist.size()) {
             return false;
         }
-        if (sourceAttempt == 0) {
-            // Other container, OkHttp datasource (with cookies).
-            sourceAttempt = 1;
-            activeKind = MediaSourceFactory.alternateKind(initialKind);
-            usePlainHttp = false;
-        } else if (sourceAttempt == 1) {
-            // Original container, plain HttpURLConnection datasource, own-brand UA.
-            sourceAttempt = 2;
-            activeKind = initialKind;
-            usePlainHttp = true;
-            if (!hasExplicitUserAgent(playlist.get(index))) {
-                activeUserAgent = defaultUserAgent();
-            }
-        } else if (sourceAttempt == 2) {
-            // Alternate container, TiviMate-style UA, OkHttp.
-            sourceAttempt = 3;
-            activeKind = MediaSourceFactory.alternateKind(initialKind);
-            usePlainHttp = false;
-            if (!hasExplicitUserAgent(playlist.get(index))) {
-                activeUserAgent = tiviMateStyleUserAgent();
-            }
-        } else if (sourceAttempt == 3) {
-            // Last try: original container, ffmpeg-style UA, plain datasource.
-            sourceAttempt = 4;
-            activeKind = initialKind;
-            usePlainHttp = true;
-            if (!hasExplicitUserAgent(playlist.get(index))) {
-                activeUserAgent = FALLBACK_UA_2;
-            }
-        } else {
+        List<Integer> kinds = attemptKinds();
+        int next = sourceAttempt + 1;
+        if (next >= kinds.size() || next >= 5) {
             return false;
+        }
+        sourceAttempt = next;
+        activeKind = kinds.get(next);
+        usePlainHttp = sourceAttempt % 2 == 0;
+        if (!hasExplicitUserAgent(playlist.get(index))) {
+            if (sourceAttempt == 2) activeUserAgent = defaultUserAgent();
+            else if (sourceAttempt == 3) activeUserAgent = tiviMateStyleUserAgent();
+            else if (sourceAttempt == 4) activeUserAgent = FALLBACK_UA_2;
         }
         restartSource();
         return true;
@@ -1606,22 +1597,6 @@ public class PlayerActivity extends Activity {
         } else if (disabledAudio) {
             meta += "  •  Audio unsupported (video only)";
         }
-        try {
-            if (player != null) {
-                Format videoFormat = player.getVideoFormat();
-                if (videoFormat != null && videoFormat.sampleMimeType != null) {
-                    meta += "  •  " + videoFormat.sampleMimeType;
-                    if (videoFormat.width > 0 && videoFormat.height > 0) {
-                        meta += " " + videoFormat.width + "x" + videoFormat.height;
-                    }
-                }
-                Format audioFormat = player.getAudioFormat();
-                if (audioFormat != null && audioFormat.sampleMimeType != null) {
-                    meta += "  •  " + audioFormat.sampleMimeType;
-                }
-            }
-        } catch (Exception ignored) {
-        }
         channelMetaText.setText(meta);
         syncFavoriteButton(channel);
         EpgStore.NowNext nowNext = EpgStore.getInstance().getNowNext(channel);
@@ -1781,11 +1756,15 @@ public class PlayerActivity extends Activity {
     private void showOverlay() {
         topInfo.setVisibility(View.VISIBLE);
         bottomInfo.setVisibility(View.VISIBLE);
+        if (scrimTop != null) scrimTop.setVisibility(View.VISIBLE);
+        if (scrimBottom != null) scrimBottom.setVisibility(View.VISIBLE);
     }
 
     private void hideOverlay() {
         topInfo.setVisibility(View.GONE);
         bottomInfo.setVisibility(View.GONE);
+        if (scrimTop != null) scrimTop.setVisibility(View.GONE);
+        if (scrimBottom != null) scrimBottom.setVisibility(View.GONE);
     }
 
     private void hideOverlayIfPlaying() {

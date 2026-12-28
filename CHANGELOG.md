@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.2.1 — 2026-12-28 (player darkness/confusion fixes from device screenshots)
+
+- Fixed dark video: the top/bottom scrims added in 3.1 stayed visible after
+  the overlay auto-hid, darkening the whole picture in landscape. Scrims now
+  show/hide together with the player overlay (and PiP), are shorter
+  (84dp/110dp) and lighter; glass panels are more translucent.
+- Compact player deck: removed the third button row and hint line (Reload,
+  Capture, Share and the VLC/Exo engine toggle now live in More options),
+  smaller main buttons. Cleaner meta line (codec details moved out).
+- Status text no longer sticks at "READY · WAITING FOR VIDEO" while playing.
+- Playback retries now walk distinct containers (inferred, alternate,
+  progressive, HLS, DASH, SmoothStreaming) instead of toggling only two
+  kinds, so a DASH parser failure ("valid media presentation description")
+  falls through to the right container instead of looping DASH.
+
 ## 3.2.0 — 2026-12-28 (Backup & Restore, from TiviMate/OTT feature analysis)
 
 - Analyzed the TiviMate 6.0.0 and OTT Navigator 1.7.6.1 APKs (manifest,
