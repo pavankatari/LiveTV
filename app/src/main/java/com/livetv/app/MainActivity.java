@@ -133,6 +133,7 @@ public class MainActivity extends Activity {
                 toggleFavorite(channel);
             }
         });
+        channelAdapter.setRowLayout("tv".equals(Prefs.getDeviceMode(this)));
         channelGrid.setAdapter(channelAdapter);
         applyGridColumnWidth();
 
@@ -345,6 +346,10 @@ public class MainActivity extends Activity {
                 }
                 renderCategories();
                 applyFilter();
+                if (channelGrid != null) {
+                    channelGrid.setSelection(0);
+                    channelGrid.requestFocus();
+                }
                 maybeAutoRefreshPlaylist();
                 if (pendingAutoLastChannel) {
                     pendingAutoLastChannel = false;

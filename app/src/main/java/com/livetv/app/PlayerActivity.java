@@ -1748,7 +1748,7 @@ public class PlayerActivity extends Activity {
         syncFavoriteButton(channel);
         EpgStore.NowNext nowNext = EpgStore.getInstance().getNowNext(channel);
         if (nowNext != null) {
-            nowNextText.setText(nowNext.nowText + "\n" + nowNext.nextText);
+            nowNextText.setText(nowNext.nowText);
         } else {
             nowNextText.setText("");
         }
@@ -1914,6 +1914,12 @@ public class PlayerActivity extends Activity {
         bottomInfo.setVisibility(View.VISIBLE);
         if (scrimTop != null) scrimTop.setVisibility(View.VISIBLE);
         if (scrimBottom != null) scrimBottom.setVisibility(View.VISIBLE);
+        if (btnPlayPause != null) {
+            View focus = getCurrentFocus();
+            if (focus == null || focus == bottomInfo || focus == topInfo) {
+                btnPlayPause.requestFocus();
+            }
+        }
     }
 
     private void hideOverlay() {
@@ -1967,6 +1973,19 @@ public class PlayerActivity extends Activity {
             handler.removeCallbacks(digitJumpRunnable);
             handler.postDelayed(digitJumpRunnable, 1200L);
             return true;
+        }
+        View focused = getCurrentFocus();
+        boolean onDeckControls = focused != null && focused instanceof Button
+                && bottomInfo != null && bottomInfo.getVisibility() == View.VISIBLE;
+        if (onDeckControls && (keyCode == KeyEvent.KEYCODE_DPAD_UP
+                || keyCode == KeyEvent.KEYCODE_DPAD_DOWN
+                || keyCode == KeyEvent.KEYCODE_DPAD_LEFT
+                || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
+                || keyCode == KeyEvent.KEYCODE_DPAD_CENTER
+                || keyCode == KeyEvent.KEYCODE_ENTER
+                || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)) {
+            // Let the framework move focus / activate the focused button.
+            return super.onKeyDown(keyCode, event);
         }
         switch (keyCode) {
             case KeyEvent.KEYCODE_CHANNEL_UP:

@@ -1,5 +1,23 @@
 # Changelog
 
+## 3.4.5 — 2026-12-28 (TV row layout everywhere; player D-pad focus fix)
+
+- TV channel list now always uses proper list rows (number, logo, name,
+  now-playing, star) in TV mode. Previously it relied on the sw600dp
+  resource variant, which many TVs (smallest width < 600dp at their UI
+  density) never matched, so TV got phone poster cards instead — one cause
+  of the confusing 3-section home screen. Home focus also starts on the
+  channel list so OK plays immediately.
+- Player D-pad: Up/Down/Left/Right/Center always zapped channels or
+  toggled pause, so the bottom deck buttons could never be focused or
+  activated on TV. When focus is on a deck button, D-pad keys now move
+  focus and activate buttons normally (channel zap still works when focus
+  is on the video, and CH+/CH- always zap). Showing the overlay now
+  focuses the Play button first.
+- Player deck polish: button labels are single-line (no more clipped
+  "More options"), and the bottom info line shows only the current
+  programme so the deck stays compact.
+
 ## 3.4.4 — 2026-12-28 (background update check on open; in-app download; TV clean-up)
 
 - Update check now runs in the background on every app open (throttled to

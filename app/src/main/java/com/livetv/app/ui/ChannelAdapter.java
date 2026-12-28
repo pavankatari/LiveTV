@@ -36,6 +36,12 @@ public class ChannelAdapter extends BaseAdapter {
         this.listener = listener;
     }
 
+    private boolean rowLayout;
+
+    public void setRowLayout(boolean rowLayout) {
+        this.rowLayout = rowLayout;
+    }
+
     @Override
     public int getCount() {
         return channels == null ? 0 : channels.size();
@@ -65,7 +71,7 @@ public class ChannelAdapter extends BaseAdapter {
         Holder holder;
         View view;
         if (convertView == null) {
-            view = inflater.inflate(R.layout.item_channel, parent, false);
+            view = inflater.inflate(rowLayout ? R.layout.item_channel_row : R.layout.item_channel, parent, false);
             holder = new Holder();
             holder.logo = view.findViewById(R.id.logoImage);
             holder.number = view.findViewById(R.id.channelNumber);

@@ -150,6 +150,9 @@ public class SearchActivity extends Activity {
         int widthDp = getResources().getConfiguration().screenWidthDp;
         int columnDp = ("phone".equals(mode) && widthDp < 600)
                 ? Math.max(128, Math.min(170, (widthDp - 32) / 2 - 8)) : 270;
+        if (adapter != null) {
+            adapter.setRowLayout(!"phone".equals(mode) || widthDp >= 600);
+        }
         resultsGrid.setColumnWidth(
                 (int) (columnDp * getResources().getDisplayMetrics().density));
     }
