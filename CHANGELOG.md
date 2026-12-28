@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.9.1 — 2026-12-28 (Crash fix: null channel adapter)
+
+- Fixed NullPointerException crash in `MainActivity.applyFilter()` when `channelAdapter` was null after the horizontal-rows home refactor. All `channelAdapter.notifyDataSetChanged()` calls are now null-guarded so startup no longer crashes on TV boxes.
+- All v3.9.0 features retained: Family Mode, PIN lock, zap history, appearance settings, compact HUD, playback notification.
+
 ## 3.9.0 — 2026-12-28 (Family/Easy Mode, PIN lock, zap history, appearance, compact HUD)
 
 - Family / Easy Mode toggle: simple labels, big buttons, auto-play last channel on launch, and optional Favorites shelf first — perfect for parents and non-tech users.

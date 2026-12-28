@@ -341,7 +341,7 @@ public class MainActivity extends Activity {
         }
         filteredChannels.clear();
         filteredChannels.addAll(result);
-        channelAdapter.notifyDataSetChanged();
+        if (channelAdapter != null) channelAdapter.notifyDataSetChanged();
         if (channelGrid != null) channelGrid.setSelection(0);
         renderRecentChannels();
         updateNavigationSelection();
@@ -727,7 +727,7 @@ public class MainActivity extends Activity {
                 nowFavorite ? "Added to Favorites: " + channel.name
                         : "Removed from Favorites: " + channel.name,
                 Toast.LENGTH_SHORT).show();
-        channelAdapter.notifyDataSetChanged();
+        if (channelAdapter != null) channelAdapter.notifyDataSetChanged();
         if (ChannelFilter.CATEGORY_FAVORITES.equals(selectedCategory)) {
             applyFilter();
         }
