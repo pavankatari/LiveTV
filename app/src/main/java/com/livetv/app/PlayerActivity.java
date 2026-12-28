@@ -604,9 +604,14 @@ public class PlayerActivity extends Activity {
                     return;
                 }
                 playbackStatusText.setText("STREAM ERROR");
-                String message = describeError(error)
-                        + "\n\nTap the VLC Engine button below to try the VLC decoder "
-                        + "(other formats/codecs, RTMP, UDP).";
+                boolean drmChannel = channel != null
+                        && ((channel.drmLicenseKey != null && !channel.drmLicenseKey.isEmpty())
+                        || (channel.drmType != null && !channel.drmType.isEmpty()));
+                String message = describeError(error) + (drmChannel
+                        ? "\n\nThis channel needs ExoPlayer DRM. Close OTT Navigator fully, "
+                        + "wait 1-2 minutes, then tap Reload."
+                        : "\n\nTap More options → VLC Engine to try the VLC decoder "
+                        + "(other formats/codecs, RTMP, UDP).");
                 PlaybackLogger.write(PlayerActivity.this, message);
                 showError(message);
             }
@@ -1315,6 +1320,12 @@ public class PlayerActivity extends Activity {
         boolean drm = channel != null
                 && ((channel.drmLicenseKey != null && !channel.drmLicenseKey.isEmpty())
                 || (channel.drmType != null && !channel.drmType.isEmpty()));
+        if (drm) {
+            // DRM channels can only ever play with their real container;
+            // other containers just produce misleading parser errors.
+            kinds.add(initialKind);
+            return kinds;
+        }
         for (int kind : order) {
             // Encrypted segments can never play as plain progressive media.
             if (drm && kind == MediaSourceFactory.KIND_PROGRESSIVE) continue;
@@ -1329,11 +1340,11 @@ public class PlayerActivity extends Activity {
         }
         List<Integer> kinds = attemptKinds(playlist.get(index));
         int next = sourceAttempt + 1;
-        if (next >= kinds.size() || next >= 5) {
+        if (next >= 5 || (next >= kinds.size() && kinds.size() > 1)) {
             return false;
         }
         sourceAttempt = next;
-        activeKind = kinds.get(next);
+        activeKind = kinds.get(Math.min(next, kinds.size() - 1));
         usePlainHttp = sourceAttempt % 2 == 0;
         if (!hasExplicitUserAgent(playlist.get(index))) {
             if (sourceAttempt == 2) activeUserAgent = defaultUserAgent();
@@ -1549,7 +1560,8 @@ public class PlayerActivity extends Activity {
             new Thread(() -> {
                 Integer kind = "auto".equals(Prefs.getContainerPref(this))
                         && needsProbe(probedChannel) ? probeKind(probedChannel) : null;
-                if (needsClearkeyFetch(probedChannel)) {
+                boolean clearkeyWanted = needsClearkeyFetch(probedChannel);
+                if (clearkeyWanted) {
                     MediaSourceFactory.fetchClearkeyKeys(probedChannel,
                             effectiveUserAgent(probedChannel));
                 }
@@ -1563,6 +1575,13 @@ public class PlayerActivity extends Activity {
                         activeKind = kind;
                     }
                     logStart(probedChannel);
+                    if (clearkeyWanted) {
+                        boolean fetchedOk = probedChannel.drmLicenseKey != null
+                                && MediaSourceFactory.hasFetchedClearkey(
+                                        probedChannel.drmLicenseKey.trim());
+                        PlaybackLogger.append(this,
+                                "Clearkey fetch: " + (fetchedOk ? "OK" : "FAILED"));
+                    }
                     startCurrentSource();
                 });
             }).start();

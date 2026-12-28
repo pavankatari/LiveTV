@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.2.5 — 2026-12-28 (DRM retry honesty + fetch diagnostics)
+
+- DRM channels now retry only with their real container (different
+  User-Agent/transport per attempt). Previously the ladder fell through to
+  HLS/progressive, so the final screen showed a misleading "#EXTM3U"
+  parser error that hid the actual DASH/DRM failure. The real first-attempt
+  error is now what stays on screen (and in the playback log).
+- Error hint for DRM channels no longer tells the user to tap a VLC button
+  that cannot decrypt the channel; it points to closing OTT Navigator
+  fully and reloading.
+- Playback log now records whether the ClearKey key fetch succeeded
+  ("Clearkey fetch: OK/FAILED") so a copied log (Settings → Copy logs)
+  shows exactly which stage fails on a given channel/device.
+
 ## 3.2.4 — 2026-12-28 (own ClearKey fetching; VLC launch guard)
 
 - The Media3-internal ClearKey license request format does not match what
