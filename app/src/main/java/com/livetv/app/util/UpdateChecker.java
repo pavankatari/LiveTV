@@ -2,14 +2,21 @@ package com.livetv.app.util;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.DownloadManager;
-import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.core.content.FileProvider;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.livetv.app.BuildConfig;
 
@@ -130,47 +137,120 @@ public final class UpdateChecker {
 
     public static void downloadUpdate(Activity activity, Release release) {
         Context context = activity.getApplicationContext();
-        DownloadManager manager = (DownloadManager)
-                context.getSystemService(Context.DOWNLOAD_SERVICE);
-        if (manager == null) return;
-        String fileName = "LiveTV-update-" + release.versionName + ".apk";
-        DownloadManager.Request request = new DownloadManager.Request(Uri.parse(release.downloadUrl));
-        request.setTitle("LiveTV " + release.versionName + " update");
-        request.setDescription("Downloading update...");
-        request.setMimeType("application/vnd.android.package-archive");
-        request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-        request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
-        final long downloadId = manager.enqueue(request);
-        BroadcastReceiver receiver = new BroadcastReceiver() {
-            @Override
-            public void onReceive(Context receiverContext, Intent intent) {
-                long finishedId = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
-                if (finishedId != downloadId) return;
+        File dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+        if (dir == null) {
+            Toast.makeText(activity, "Storage unavailable for download", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (!dir.exists()) dir.mkdirs();
+        File outFile = new File(dir, "LiveTV-update-" + release.versionName + ".apk");
+        float density = activity.getResources().getDisplayMetrics().density;
+        LinearLayout panel = new LinearLayout(activity);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        int pad = Math.round(20 * density);
+        panel.setPadding(pad, pad, pad, pad);
+        TextView status = new TextView(activity);
+        status.setText("Downloading " + release.assetName + "…");
+        status.setTextSize(15);
+        ProgressBar progress = new ProgressBar(activity, null,
+                android.R.attr.progressBarStyleHorizontal);
+        progress.setMax(100);
+        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        progressParams.topMargin = Math.round(12 * density);
+        panel.addView(status);
+        panel.addView(progress, progressParams);
+        AtomicBoolean cancelled = new AtomicBoolean(false);
+        AlertDialog dialog = new AlertDialog.Builder(activity)
+                .setTitle("Downloading update " + release.versionName)
+                .setView(panel)
+                .setNegativeButton("Cancel", (d, w) -> cancelled.set(true))
+                .setCancelable(false)
+                .show();
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            FileOutputStream output = null;
+            try {
+                connection = (HttpURLConnection) new URL(release.downloadUrl).openConnection();
+                connection.setInstanceFollowRedirects(true);
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(60000);
+                connection.setRequestProperty("User-Agent", "LiveTV/" + BuildConfig.VERSION_NAME);
+                int code = connection.getResponseCode();
+                if (code != 200) throw new Exception("HTTP " + code);
+                int total = connection.getContentLength();
+                InputStream input = connection.getInputStream();
+                output = new FileOutputStream(outFile);
+                byte[] buffer = new byte[8192];
+                long done = 0;
+                int read;
+                while ((read = input.read(buffer)) != -1) {
+                    if (cancelled.get()) {
+                        input.close();
+                        output.close();
+                        outFile.delete();
+                        activity.runOnUiThread(() -> {
+                            dialog.dismiss();
+                            Toast.makeText(activity, "Download cancelled",
+                                    Toast.LENGTH_SHORT).show();
+                        });
+                        return;
+                    }
+                    output.write(buffer, 0, read);
+                    done += read;
+                    if (total > 0) {
+                        final int percent = (int) (done * 100 / total);
+                        activity.runOnUiThread(() -> {
+                            progress.setProgress(percent);
+                            status.setText("Downloading… " + percent + "%");
+                        });
+                    }
+                }
+                output.flush();
+                output.close();
+                output = null;
+                input.close();
+                activity.runOnUiThread(() -> {
+                    dialog.dismiss();
+                    showInstallDialog(activity, release, outFile);
+                });
+            } catch (Exception error) {
                 try {
-                    receiverContext.unregisterReceiver(this);
+                    if (output != null) output.close();
                 } catch (Exception ignored) {
                 }
-                installDownloadedApk(receiverContext, downloadId);
+                outFile.delete();
+                activity.runOnUiThread(() -> {
+                    dialog.dismiss();
+                    if (!cancelled.get()) {
+                        Toast.makeText(activity, "Download failed: " + error.getMessage(),
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
+            } finally {
+                if (connection != null) connection.disconnect();
             }
-        };
-        IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
-        if (Build.VERSION.SDK_INT >= 33) {
-            context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            context.registerReceiver(receiver, filter);
-        }
+        }).start();
     }
 
-    public static void installDownloadedApk(Context context, long downloadId) {
-        DownloadManager manager = (DownloadManager)
-                context.getSystemService(Context.DOWNLOAD_SERVICE);
-        if (manager == null) return;
-        Uri uri = manager.getUriForDownloadedFile(downloadId);
-        if (uri == null) return;
-        Intent intent = new Intent(Intent.ACTION_VIEW);
-        intent.setDataAndType(uri, "application/vnd.android.package-archive");
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+    private static void showInstallDialog(Activity activity, Release release, File file) {
+        if (activity.isFinishing()) return;
+        new AlertDialog.Builder(activity)
+                .setTitle("Update downloaded")
+                .setMessage("LiveTV " + release.versionName + " ready to install.")
+                .setNegativeButton("Later", null)
+                .setPositiveButton("Install now", (d, w) -> installLocalApk(activity, file))
+                .show();
+    }
+
+    public static void installLocalApk(Context context, File file) {
         try {
+            Uri uri = FileProvider.getUriForFile(context,
+                    context.getPackageName() + ".fileprovider", file);
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(uri, "application/vnd.android.package-archive");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(intent);
         } catch (Exception ignored) {
         }

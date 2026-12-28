@@ -296,8 +296,10 @@ public class MainActivity extends Activity {
     }
 
     private void maybeCheckForUpdates() {
-        if (updateChecked) return;
-        updateChecked = true;
+        long lastCheck = Prefs.getLastUpdateCheck(this);
+        long now = System.currentTimeMillis();
+        if (now - lastCheck < 6L * 3600L * 1000L) return;
+        Prefs.setLastUpdateCheck(this, now);
         new Thread(() -> {
             try {
                 UpdateChecker.Release release = UpdateChecker.fetchLatestBlocking();

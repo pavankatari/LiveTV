@@ -24,6 +24,7 @@ public final class Prefs {
     private static final String KEY_STARTUP_CHANNEL_URL = "startup_channel_url";
     private static final String KEY_STARTUP_CHANNEL_NAME = "startup_channel_name";
     private static final String KEY_STARTUP_CHANNEL_SOURCE = "startup_channel_source";
+    private static final String KEY_LAST_UPDATE_CHECK = "last_update_check_ms";
 
     private Prefs() {}
 
@@ -153,6 +154,14 @@ public final class Prefs {
     public static void setStartupMode(Context context, String value) {
         prefs(context).edit()
                 .putString(KEY_STARTUP, value == null ? "favorites" : value).apply();
+    }
+
+    public static long getLastUpdateCheck(Context context) {
+        return prefs(context).getLong(KEY_LAST_UPDATE_CHECK, 0L);
+    }
+
+    public static void setLastUpdateCheck(Context context, long value) {
+        prefs(context).edit().putLong(KEY_LAST_UPDATE_CHECK, value).apply();
     }
 
     public static String getStartupChannelUrl(Context context) {

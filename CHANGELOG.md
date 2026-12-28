@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.4.4 — 2026-12-28 (background update check on open; in-app download; TV clean-up)
+
+- Update check now runs in the background on every app open (throttled to
+  once per 6 hours, manual check in Settings bypasses the throttle). If a
+  newer release exists it shows the changelog and asks to download.
+- Downloads now happen inside the app with a progress dialog (no system
+  download notification) straight from the GitHub Release asset, then an
+  "Install now" prompt opens the installer via FileProvider.
+- TV home cleanup: the channel grid now has a clear "CHANNELS" section
+  label, matching the "Categories" column and "SELECTED CHANNEL" preview
+  panel titles. (Movies & Series sections are a recorded future idea,
+  intentionally not added yet.)
+
 ## 3.4.3 — 2026-12-28 (in-app update checker + download; repo is now public)
 
 - The GitHub repo is now PUBLIC so TVs can download updates without signing
