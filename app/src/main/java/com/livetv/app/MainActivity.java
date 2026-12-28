@@ -47,7 +47,6 @@ public class MainActivity extends Activity {
     private ListView categoryList;
     private LinearLayout categoryChipContainer;
     private GridView channelGrid;
-    private LinearLayout rowsContainer;
     private TextView statusText;
     private TextView emptyText;
     private Button btnLastChannel;
@@ -94,7 +93,6 @@ public class MainActivity extends Activity {
         statusText = findViewById(R.id.statusText);
         emptyText = findViewById(R.id.emptyText);
         playlistFilter = findViewById(R.id.playlistFilter);
-        rowsContainer = findViewById(R.id.rowsContainer);
         channelPreviewPanel = findViewById(R.id.channelPreviewPanel);
         previewLogo = findViewById(R.id.previewLogo);
         previewChannelName = findViewById(R.id.previewChannelName);
@@ -135,6 +133,33 @@ public class MainActivity extends Activity {
         if (navPlaylists != null) navPlaylists.setOnClickListener(v ->
                 openPlaylists());
 
+        channelAdapter = new ChannelAdapter(this, filteredChannels);
+        channelAdapter.setOnChannelClickListener(new ChannelAdapter.OnChannelClickListener() {
+            @Override
+            public void onChannelClick(Channel channel, int position) {
+                if (position >= 0 && position < filteredChannels.size()) {
+                    startPlayer(position);
+                }
+            }
+
+            @Override
+            public void onChannelLongClick(Channel channel, int position) {
+                if (position < 0 || position >= filteredChannels.size()) return;
+                Channel target = filteredChannels.get(position);
+                ChannelActions.showOptions(MainActivity.this, target,
+                        () -> startPlayer(position),
+                        () -> applyFilter());
+            }
+
+            @Override
+            public void onFavoriteClick(Channel channel, int position) {
+                toggleFavorite(channel);
+            }
+        });
+        channelAdapter.setRowLayout("tv".equals(Prefs.getDeviceMode(this)));
+        channelGrid.setAdapter(channelAdapter);
+        applyGridColumnWidth();
+
         sourceAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, sourceNames);
         sourceAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         playlistFilter.setAdapter(sourceAdapter);
@@ -165,12 +190,7 @@ public class MainActivity extends Activity {
             });
         }
         if (tvLayout) {
-            rowsContainer.post(() -> {
-                if (rowsContainer.getChildCount() > 0) {
-                    View firstRow = rowsContainer.getChildAt(0);
-                    firstRow.requestFocus();
-                }
-            });
+            channelGrid.post(() -> channelGrid.requestFocus());
         }
     }
 
@@ -219,9 +239,6 @@ public class MainActivity extends Activity {
             refreshChannelsAsync();
         } else if (!allChannels.isEmpty()) {
             applyFilter();
-        }
-        if ("tv".equals(Prefs.getDeviceMode(this)) && !filteredChannels.isEmpty() && rowsContainer != null && rowsContainer.getChildCount() == 0) {
-            buildRows();
         }
     }
 
@@ -350,9 +367,6 @@ public class MainActivity extends Activity {
         updateNavigationSelection();
         emptyText.setVisibility(filteredChannels.isEmpty() ? View.VISIBLE : View.GONE);
         updateStatus();
-        if ("tv".equals(Prefs.getDeviceMode(this))) {
-            buildRows();
-        }
     }
 
     private void renderCategories() {
@@ -416,179 +430,7 @@ public class MainActivity extends Activity {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    /* ---------- Premium TV Home: Horizontal Rows ---------- */
-    private void buildRows() {
-        if (rowsContainer == null) return;
-        rowsContainer.removeAllViews();
-        if (filteredChannels.isEmpty()) {
-            emptyText.setVisibility(View.VISIBLE);
-            return;
-        }
-        emptyText.setVisibility(View.GONE);
-
-        // Row categories: All, Favorites, Recommendations, then each group
-        List<RowItem> rowItems = new ArrayList<>();
-        rowItems.add(new RowItem("All Channels", new ArrayList<>(filteredChannels)));
-        Set<String> favs = Favorites.get(this);
-        List<Channel> favList = new ArrayList<>();
-        for (Channel c : filteredChannels) if (favs.contains(c.name)) favList.add(c);
-        if (!favList.isEmpty()) rowItems.add(new RowItem("Favorites", favList));
-        // AI recommendations based on watch history
-        List<Channel> recent = RecentChannels.resolve(this, allChannels);
-        if (!recent.isEmpty()) rowItems.add(new RowItem("Recommended for You", recent));
-        for (String cat : categoryNames) {
-            if (ChannelFilter.CATEGORY_ALL.equals(cat) || ChannelFilter.CATEGORY_FAVORITES.equals(cat)) continue;
-            List<Channel> catChannels = new ArrayList<>();
-            for (Channel c : filteredChannels) if (cat.equals(c.group)) catChannels.add(c);
-            if (!catChannels.isEmpty()) rowItems.add(new RowItem(cat, catChannels));
-        }
-
-        float density = getResources().getDisplayMetrics().density;
-        for (RowItem row : rowItems) {
-            // Row header
-            TextView header = new TextView(this);
-            header.setText(row.title);
-            header.setTextColor(0xFF22D3EE);
-            header.setTextSize(16f);
-            header.setTypeface(null, android.graphics.Typeface.BOLD);
-            header.setPadding(0, (int) (14 * density), 0, (int) (8 * density));
-            rowsContainer.addView(header);
-
-            // Horizontal channel cards
-            HorizontalScrollView hsv = new HorizontalScrollView(this);
-            hsv.setHorizontalScrollBarEnabled(false);
-            hsv.setLayoutParams(new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, (int) (260 * density)));
-            LinearLayout rowWrap = new LinearLayout(this);
-            rowWrap.setOrientation(LinearLayout.HORIZONTAL);
-            rowWrap.setPadding(0, 0, (int) (16 * density), 0);
-            for (int i = 0; i < row.channels.size(); i++) {
-                View card = makeChannelCard(row.channels.get(i), i);
-                card.setFocusable(true);
-                card.setClickable(true);
-                final int rowPos = i;
-                card.setOnFocusChangeListener((v, focused) -> {
-                    if (focused) {
-                        showPreview(row.channels.get(rowPos));
-                        v.setScaleX(1.05f);
-                        v.setScaleY(1.05f);
-                    } else {
-                        v.setScaleX(1f);
-                        v.setScaleY(1f);
-                    }
-                });
-                card.setOnClickListener(v -> playChannelInRow(row.title, rowPos));
-                card.setOnKeyListener((v, keyCode, event) -> {
-                    if (event.getAction() == KeyEvent.ACTION_DOWN
-                            && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER
-                            || keyCode == KeyEvent.KEYCODE_ENTER
-                            || keyCode == KeyEvent.KEYCODE_BUTTON_A)) {
-                        playChannelInRow(row.title, rowPos);
-                        return true;
-                    }
-                    return false;
-                });
-                rowWrap.addView(card);
-                if (i < row.channels.size() - 1) {
-                    View spacer = new View(this);
-                    spacer.setLayoutParams(new LinearLayout.LayoutParams((int) (10 * density), 1));
-                    rowWrap.addView(spacer);
-                }
-            }
-            hsv.addView(rowWrap);
-            rowsContainer.addView(hsv);
-        }
-    }
-
-    private View makeChannelCard(Channel channel, int index) {
-        float density = getResources().getDisplayMetrics().density;
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundResource(R.drawable.bg_card);
-        card.setElevation(4f);
-        card.setPadding((int) (10 * density), (int) (10 * density), (int) (10 * density), (int) (10 * density));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams((int) (200 * density), LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.setMarginEnd((int) (10 * density));
-        card.setLayoutParams(lp);
-
-        // Card container for logo + badges
-        FrameLayout logoContainer = new FrameLayout(this);
-        logoContainer.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, (int) (140 * density)));
-
-        ImageView logo = new ImageView(this);
-        logo.setLayoutParams(new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        logo.setBackgroundResource(R.drawable.bg_logo_tile);
-        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        logo.setContentDescription(channel.name + " logo");
-        LogoLoader.getInstance().load(logo.getContext(), channel.logo, logo);
-        logoContainer.addView(logo);
-
-        // EPG Now badge
-        EpgStore.NowNext schedule = EpgStore.getInstance().getNowNext(channel);
-        if (schedule != null && schedule.nowText != null && !schedule.nowText.isEmpty()) {
-            TextView epgBadge = new TextView(this);
-            epgBadge.setText("NOW");
-            epgBadge.setTextSize(9f);
-            epgBadge.setTypeface(null, android.graphics.Typeface.BOLD);
-            epgBadge.setTextColor(0xFFFFFFFF);
-            epgBadge.setBackgroundColor(0xFF22D3EE);
-            epgBadge.setGravity(android.view.Gravity.CENTER);
-            FrameLayout.LayoutParams badgeParams = new FrameLayout.LayoutParams(
-                    (int) (40 * density), (int) (18 * density));
-            badgeParams.gravity = android.view.Gravity.TOP | android.view.Gravity.END;
-            badgeParams.setMargins(4, 4, 4, 4);
-            epgBadge.setLayoutParams(badgeParams);
-            logoContainer.addView(epgBadge);
-        }
-
-        // Health indicator (failed stream)
-        try {
-            org.json.JSONObject health = new org.json.JSONObject(Prefs.getChannelHealth(this));
-            if (health.has(channel.url) && !health.optJSONObject(channel.url).optBoolean("ok", true)) {
-                TextView healthBadge = new TextView(this);
-                healthBadge.setText("⚠");
-                healthBadge.setTextSize(14f);
-                healthBadge.setTextColor(0xFFFFFFFF);
-                healthBadge.setBackgroundColor(0xFFFB7185);
-                healthBadge.setGravity(android.view.Gravity.CENTER);
-                FrameLayout.LayoutParams hParams = new FrameLayout.LayoutParams(
-                        (int) (28 * density), (int) (28 * density));
-                hParams.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.END;
-                hParams.setMargins(4, 4, 4, 4);
-                healthBadge.setLayoutParams(hParams);
-                logoContainer.addView(healthBadge);
-            }
-        } catch (Exception ignored) {}
-
-        card.addView(logoContainer);
-
-        // Favorite badge
-        boolean isFav = Favorites.isFavorite(this, channel);
-        TextView favBadge = new TextView(this);
-        favBadge.setText(isFav ? "★" : "☆");
-        favBadge.setTextSize(20f);
-        favBadge.setTextColor(isFav ? 0xFFF5C518 : 0xFF9AA3B5);
-        favBadge.setGravity(android.view.Gravity.CENTER);
-        LinearLayout.LayoutParams favParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        favParams.gravity = android.view.Gravity.END;
-        favBadge.setLayoutParams(favParams);
-        card.addView(favBadge);
-
-        TextView name = new TextView(this);
-        name.setText(channel.name);
-        name.setTextColor(0xFFFFFFFF);
-        name.setTextSize(Prefs.getLargeText(this) ? 15f : 13f);
-        name.setMaxLines(2);
-        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        name.setGravity(android.view.Gravity.CENTER);
-        name.setPadding(0, (int) (8 * density), 0, 0);
-        card.addView(name);
-
-        return card;
-    }
+    /* ---------- TTS Accessibility ---------- */
 
     private void showPreview(Channel channel) {
         if (channelPreviewPanel == null) return;
@@ -613,45 +455,6 @@ public class MainActivity extends Activity {
         if (channelPreviewPanel != null) channelPreviewPanel.setVisibility(View.GONE);
     }
 
-    private void playChannelInRow(String rowTitle, int posInRow) {
-        // Set the right playback mode for the row
-        if ("Favorites".equals(rowTitle)) {
-            selectedCategory = ChannelFilter.CATEGORY_FAVORITES;
-        } else if (rowTitle != null && !"All Channels".equals(rowTitle)
-                && !"Recommended for You".equals(rowTitle)) {
-            selectedCategory = rowTitle;
-        } else {
-            selectedCategory = ChannelFilter.CATEGORY_ALL;
-        }
-        // Rebuild filtered list to find global position
-        List<Channel> rowChannels = channelsForRow(rowTitle);
-        if (posInRow < 0 || posInRow >= rowChannels.size()) return;
-        Channel channel = rowChannels.get(posInRow);
-        int globalPos = -1;
-        for (int i = 0; i < filteredChannels.size(); i++) {
-            if (filteredChannels.get(i).name.equals(channel.name)
-                    && filteredChannels.get(i).url.equals(channel.url)) {
-                globalPos = i;
-                break;
-            }
-        }
-        if (globalPos >= 0) startPlayer(globalPos);
-    }
-
-    private List<Channel> channelsForRow(String rowTitle) {
-        switch (rowTitle) {
-            case "Favorites":
-                Set<String> favs = Favorites.get(this);
-                List<Channel> f = new ArrayList<>();
-                for (Channel c : filteredChannels) if (favs.contains(c.name)) f.add(c);
-                return f;
-            case "Recommended for You":
-                return RecentChannels.resolve(this, allChannels);
-            default:
-                return new ArrayList<>(filteredChannels);
-        }
-    }
-
     /* ---------- TTS Accessibility ---------- */
     private android.speech.tts.TextToSpeech tts;
 
@@ -668,15 +471,6 @@ public class MainActivity extends Activity {
                 tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "LiveTV");
             }
         } catch (Exception ignored) {}
-    }
-
-    private static class RowItem {
-        String title;
-        List<Channel> channels;
-        RowItem(String title, List<Channel> channels) {
-            this.title = title;
-            this.channels = channels;
-        }
     }
 
     private void renderRecentChannels() {

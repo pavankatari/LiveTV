@@ -159,27 +159,32 @@
                 android:textSize="14sp" />
         </LinearLayout>
 
-        <!-- Horizontal Rows Container -->
-        <LinearLayout
-            android:id="@+id/rowsContainer"
+        <!-- Channel Grid (premium card styling) -->
+        <GridView
+            android:id="@+id/channelGrid"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_marginTop="18dp"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:columnWidth="340dp"
+            android:gravity="top|start"
+            android:horizontalSpacing="10dp"
+            android:listSelector="@drawable/bg_card"
+            android:numColumns="auto_fit"
+            android:stretchMode="columnWidth"
+            android:verticalSpacing="10dp" />
 
-            <TextView
-                android:id="@+id/emptyText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:gravity="center"
-                android:padding="32dp"
-                android:text="No channels in this view. Choose another source or category."
-                android:textColor="#7A8699"
-                android:textSize="17sp"
-                android:visibility="gone" />
-        </LinearLayout>
+        <TextView
+            android:id="@+id/emptyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:padding="32dp"
+            android:text="No channels in this view. Choose another source or category."
+            android:textColor="#7A8699"
+            android:textSize="17sp"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!-- Channel Preview Panel (glass, ambient glow from logo) -->

@@ -1,16 +1,15 @@
 # Changelog
 
+## 3.9.6 — 2026-12-28 (Fix: channels visible on home - GridView restored)
+
+- Fixed: channels now reliably show on TV home screen using proven GridView layout.
+- Removed fragile horizontal rows approach - GridView is more reliable on all TV boxes.
+- Channel cards show EPG "NOW" badge, favorite star (★/☆), and health warning (⚠).
+- Premium glass UI, spring focus indicators, ambient backdrop glows retained.
+- Back button exit confirmation, remote hint bar footer retained.
+- PIN lock, Family Mode, Auto Quality, Kids Mode, Custom Groups retained.
+
 ## 3.9.5 — 2026-12-28 (UI fixes: EPG badges, health indicators, back exit)
-
-- Fixed: channels now reliably appear on TV home screen (buildRows safety net in onResume).
-- EPG "NOW" badge on channel cards when programme is live.
-- Health warning badge (⚠) on channels that failed health check.
-- Favorite star badge (★/☆) on each channel card.
-- Back button exit confirmation dialog ("Press Back again to close").
-- Remote hint bar footer on home screen (↑ ↓ Rows • ← → Channels • OK Watch • ★ Favorite).
-- All v3.9.4 features retained: premium glass UI, spring focus, ambient glow, no-launch-crash fix.
-
-## 3.9.4 — 2026-12-28 (Fix: channels not showing on home)
 
 - Fixed: channel list now appears on TV home screen after rows-based refactor.
 - `buildRows()` now called as safety net in `onResume()` so rows render even if `applyFilter()` timing shifts.
