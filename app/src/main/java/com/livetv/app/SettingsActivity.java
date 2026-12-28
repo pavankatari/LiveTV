@@ -26,6 +26,7 @@ import com.livetv.app.data.Prefs;
 import com.livetv.app.model.Channel;
 import com.livetv.app.model.PlaylistSource;
 import com.livetv.app.util.CrashLogger;
+import com.livetv.app.util.UpdateChecker;
 import com.livetv.app.util.PlaybackLogger;
 
 import org.json.JSONArray;
@@ -69,6 +70,7 @@ public class SettingsActivity extends Activity {
         Button btnSample = findViewById(R.id.btnSample);
         Button btnClearFav = findViewById(R.id.btnClearFav);
         Button btnUnhideAll = findViewById(R.id.btnUnhideAll);
+        Button btnCheckUpdate = findViewById(R.id.btnCheckUpdate);
         btnEngineCycle = findViewById(R.id.btnEngineCycle);
         btnContainerCycle = findViewById(R.id.btnContainerCycle);
         btnBufferCycle = findViewById(R.id.btnBufferCycle);
@@ -145,6 +147,9 @@ public class SettingsActivity extends Activity {
         }
         if (btnStartupChannel != null) {
             btnStartupChannel.setOnClickListener(v -> showStartupChannelPicker());
+        }
+        if (btnCheckUpdate != null) {
+            btnCheckUpdate.setOnClickListener(v -> checkForUpdateNow());
         }
         btnDeviceMode.setOnClickListener(v -> {
             Intent intent = new Intent(this, ModeSelectActivity.class);
@@ -312,6 +317,29 @@ public class SettingsActivity extends Activity {
         } catch (Exception error) {
             Toast.makeText(this, "Restore failed: " + error.getMessage(), Toast.LENGTH_LONG).show();
         }
+    }
+
+    private void checkForUpdateNow() {
+        setStatus("Update check avuthundi…");
+        new Thread(() -> {
+            try {
+                UpdateChecker.Release release = UpdateChecker.fetchLatestBlocking();
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    if (release != null && UpdateChecker.isNewerVersion(release.versionName)) {
+                        UpdateChecker.showUpdateDialog(this, release);
+                    } else {
+                        setStatus("Mee app latest version (" + BuildConfig.VERSION_NAME + ") lo undi.");
+                    }
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> {
+                    if (!isFinishing()) {
+                        setStatus("Update check failed: " + error.getMessage());
+                    }
+                });
+            }
+        }).start();
     }
 
     private void showStartupChannelPicker() {

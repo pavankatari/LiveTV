@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.4.3 — 2026-12-28 (in-app update checker + download; repo is now public)
+
+- The GitHub repo is now PUBLIC so TVs can download updates without signing
+  in. The app now checks the latest GitHub Release on launch (and manually
+  via Settings → "Check for updates"): if a newer version exists it shows
+  the version and the release changelog, then downloads the correct
+  arm64/armv7 APK with the system downloader and opens the installer.
+  No more sideloading APKs through other devices to update the TV.
+
 ## 3.4.2 — 2026-12-28 (Android TV clarity polish; glass unchanged)
 
 - TV home was confusing (icon-only Refresh/Settings, unlabeled playlist

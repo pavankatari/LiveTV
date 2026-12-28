@@ -32,6 +32,7 @@ import com.livetv.app.model.Channel;
 import com.livetv.app.model.PlaylistSource;
 import com.livetv.app.ui.ChannelAdapter;
 import com.livetv.app.util.ChannelActions;
+import com.livetv.app.util.UpdateChecker;
 import com.livetv.app.util.LogoLoader;
 
 import java.util.ArrayList;
@@ -72,6 +73,7 @@ public class MainActivity extends Activity {
     private boolean startupApplied;
     private boolean pendingAutoLastChannel;
     private boolean pendingAutoStartupChannel;
+    private boolean updateChecked;
     private long loadedPlaylistModified = -1L;
     private boolean loading;
     private boolean autoRefreshStarted;
@@ -284,12 +286,27 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         refreshSourceFilter();
+        maybeCheckForUpdates();
         long modified = PlaylistStore.catalogSignature(this);
         if (loadedPlaylistModified != -1L && modified != loadedPlaylistModified) {
             refreshChannelsAsync();
         } else if (!allChannels.isEmpty()) {
             applyFilter();
         }
+    }
+
+    private void maybeCheckForUpdates() {
+        if (updateChecked) return;
+        updateChecked = true;
+        new Thread(() -> {
+            try {
+                UpdateChecker.Release release = UpdateChecker.fetchLatestBlocking();
+                if (release != null && UpdateChecker.isNewerVersion(release.versionName)) {
+                    runOnUiThread(() -> UpdateChecker.showUpdateDialog(this, release));
+                }
+            } catch (Exception ignored) {
+            }
+        }).start();
     }
 
     private void refreshChannelsAsync() {
