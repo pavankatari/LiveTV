@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.2.7 — 2026-12-28 (strip Widevine pssh in rewritten manifests)
+
+- The ClearKey manifest rewrite now also removes <cenc:pssh> elements, so
+  Widevine init data from Broadpeak/Jio manifests cannot confuse the
+  ClearKey DRM session. (3.2.6's segment base-URI fix is included; note
+  some test devices were still running 3.2.5, which hangs on these
+  channels — please confirm Settings shows this build's version.)
+
 ## 3.2.6 — 2026-12-28 (segment URL base fix; no more endless loading)
 
 - Maa HD on 3.2.5 sat in "CONNECTING · DASH" forever: the manifest-rewrite

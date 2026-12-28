@@ -412,7 +412,9 @@ public final class MediaSourceFactory {
                         .replaceAll("(?i)EDEF8BA9-79D6-4ACE-A3C8-27DCD51D21ED",
                                 "1077efec-c0b2-4d02-ace3-3c1e52e2fb4b")
                         .replaceAll("(?i)9A04F079-9840-4286-AB92-E65BE0885F5E",
-                                "1077efec-c0b2-4d02-ace3-3c1e52e2fb4b");
+                                "1077efec-c0b2-4d02-ace3-3c1e52e2fb4b")
+                        .replaceAll("(?s)<cenc:pssh>.*?</cenc:pssh>", "")
+                        .replaceAll("(?s)<pssh>.*?</pssh>", "");
                 byte[] rewrittenBytes = rewritten.getBytes(StandardCharsets.UTF_8);
                 stream = new ByteArrayInputStream(rewrittenBytes);
                 return rewrittenBytes.length;
