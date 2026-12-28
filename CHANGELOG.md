@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.3.1 — 2026-12-28 (open app straight into Favorites / last channel)
+
+- New "On open" startup setting in Settings (default: Favorites): when the
+  app launches it now lands directly on the Favorites section so your
+  channels are one tap away — no searching through the full list. If there
+  are no favorites yet it falls back to All channels.
+- The setting can be cycled in Settings → "On open: Favorites / All
+  channels / Last channel". "Last channel" auto-plays the last watched
+  channel right after launch. Changing playlist source still resets the
+  view to All channels as before.
+
 ## 3.3.0 — 2026-12-28 (search history, long-press channel menu, icon disk cache)
 
 - DASH ClearKey fix from 3.2.3-3.2.7 confirmed working on device.

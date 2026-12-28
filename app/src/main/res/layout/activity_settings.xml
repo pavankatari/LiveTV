@@ -205,6 +205,17 @@
                     android:textColor="#E8F0EF"
                     android:textSize="14sp" />
             </LinearLayout>
+
+            <Button
+                android:id="@+id/btnStartupCycle"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_button"
+                android:text="On open: Favorites"
+                android:textAllCaps="false"
+                android:textColor="#E8F0EF"
+                android:textSize="14sp" />
         </LinearLayout>
 
         <LinearLayout

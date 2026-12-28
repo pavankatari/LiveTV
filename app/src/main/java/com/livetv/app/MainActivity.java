@@ -69,6 +69,8 @@ public class MainActivity extends Activity {
     private String selectedSourceId = "";
     private boolean updatingSourceSpinner;
     private String selectedCategory = ChannelFilter.CATEGORY_ALL;
+    private boolean startupApplied;
+    private boolean pendingAutoLastChannel;
     private long loadedPlaylistModified = -1L;
     private boolean loading;
     private boolean autoRefreshStarted;
@@ -306,12 +308,26 @@ public class MainActivity extends Activity {
                 refreshSourceFilter();
                 categoryNames.clear();
                 categoryNames.addAll(ChannelFilter.categories(allChannels));
+                if (!startupApplied) {
+                    startupApplied = true;
+                    String startupMode = Prefs.getStartupMode(MainActivity.this);
+                    if ("last".equals(startupMode)) {
+                        pendingAutoLastChannel = true;
+                    } else if (!"all".equals(startupMode)
+                            && !Favorites.get(MainActivity.this).isEmpty()) {
+                        selectedCategory = ChannelFilter.CATEGORY_FAVORITES;
+                    }
+                }
                 if (!categoryNames.contains(selectedCategory)) {
                     selectedCategory = ChannelFilter.CATEGORY_ALL;
                 }
                 renderCategories();
                 applyFilter();
                 maybeAutoRefreshPlaylist();
+                if (pendingAutoLastChannel) {
+                    pendingAutoLastChannel = false;
+                    openLastChannel();
+                }
             });
         }).start();
     }

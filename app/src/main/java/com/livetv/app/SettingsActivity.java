@@ -42,6 +42,7 @@ public class SettingsActivity extends Activity {
     private Button btnContainerCycle;
     private Button btnBufferCycle;
     private Button btnTunneling;
+    private Button btnStartupCycle;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -64,6 +65,7 @@ public class SettingsActivity extends Activity {
         btnContainerCycle = findViewById(R.id.btnContainerCycle);
         btnBufferCycle = findViewById(R.id.btnBufferCycle);
         btnTunneling = findViewById(R.id.btnTunneling);
+        btnStartupCycle = findViewById(R.id.btnStartupCycle);
         Button btnDeviceMode = findViewById(R.id.btnDeviceMode);
         Button btnCrashLog = findViewById(R.id.btnCrashLog);
         Button btnCopyCrashLog = findViewById(R.id.btnCopyCrashLog);
@@ -122,6 +124,16 @@ public class SettingsActivity extends Activity {
             setStatus("Tunneling " + (next ? "On" : "Off")
                     + " (TV mode lo better sync/power; next play nunchi apply avuthundi).");
         });
+        if (btnStartupCycle != null) {
+            btnStartupCycle.setOnClickListener(v -> {
+                String next = nextValue(Prefs.getStartupMode(this),
+                        new String[]{"favorites", "all", "last"});
+                Prefs.setStartupMode(this, next);
+                updatePlaybackButtons();
+                setStatus("App open ayinappudu " + startupLabel(next)
+                        + " kanipistundi. Next launch nunchi apply avuthundi.");
+            });
+        }
         btnDeviceMode.setOnClickListener(v -> {
             Intent intent = new Intent(this, ModeSelectActivity.class);
             intent.putExtra("force", true);
@@ -290,12 +302,21 @@ public class SettingsActivity extends Activity {
         }
     }
 
+    private String startupLabel(String value) {
+        if ("all".equals(value)) return "All channels";
+        if ("last".equals(value)) return "Last channel";
+        return "Favorites";
+    }
+
     private void updatePlaybackButtons() {
         btnEngineCycle.setText("Engine: " + engineLabel(Prefs.getPlaybackEngine(this)));
         btnContainerCycle.setText("Format: " + containerLabel(Prefs.getContainerPref(this)));
         btnBufferCycle.setText("Buffer: " + bufferLabel(Prefs.getBufferSize(this)));
         btnTunneling.setText("Tunneling: "
                 + (Prefs.isTunnelingEnabled(this) ? "On" : "Off"));
+        if (btnStartupCycle != null) {
+            btnStartupCycle.setText("On open: " + startupLabel(Prefs.getStartupMode(this)));
+        }
     }
 
     private String engineLabel(String value) {
