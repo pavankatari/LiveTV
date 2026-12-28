@@ -2,32 +2,32 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <corners android:radius="16dp" />
+            <corners android:radius="20dp" />
             <gradient
                 android:angle="45"
-                android:endColor="#1B2340"
-                android:startColor="#3A2F7A" />
-            <stroke android:width="2dp" android:color="@color/accent" />
+                android:endColor="#592B6BFF"
+                android:startColor="#8C4A3FF0" />
+            <stroke android:width="2dp" android:color="@color/accent2" />
         </shape>
     </item>
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
-            <corners android:radius="16dp" />
+            <corners android:radius="20dp" />
             <gradient
                 android:angle="45"
-                android:endColor="#141B33"
-                android:startColor="#2A2560" />
-            <stroke android:width="1dp" android:color="@color/accent2" />
+                android:endColor="#401B2340"
+                android:startColor="#734A3FF0" />
+            <stroke android:width="1dp" android:color="@color/accent" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <corners android:radius="16dp" />
+            <corners android:radius="20dp" />
             <gradient
                 android:angle="45"
-                android:endColor="#0D111E"
-                android:startColor="#161B2C" />
-            <stroke android:width="1dp" android:color="#232B40" />
+                android:endColor="#26121828"
+                android:startColor="#3D232B45" />
+            <stroke android:width="1dp" android:color="#4DFFFFFF" />
         </shape>
     </item>
 </selector>

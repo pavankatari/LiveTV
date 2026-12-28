@@ -9,6 +9,7 @@
     android:orientation="horizontal"
     android:paddingStart="14dp"
     android:paddingEnd="10dp"
+    android:elevation="3dp"
     android:stateListAnimator="@animator/card_focus">
 
     <TextView
