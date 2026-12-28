@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.9.5 — 2026-12-28 (UI fixes: EPG badges, health indicators, back exit)
+
+- Fixed: channels now reliably appear on TV home screen (buildRows safety net in onResume).
+- EPG "NOW" badge on channel cards when programme is live.
+- Health warning badge (⚠) on channels that failed health check.
+- Favorite star badge (★/☆) on each channel card.
+- Back button exit confirmation dialog ("Press Back again to close").
+- Remote hint bar footer on home screen (↑ ↓ Rows • ← → Channels • OK Watch • ★ Favorite).
+- All v3.9.4 features retained: premium glass UI, spring focus, ambient glow, no-launch-crash fix.
+
 ## 3.9.4 — 2026-12-28 (Fix: channels not showing on home)
 
 - Fixed: channel list now appears on TV home screen after rows-based refactor.

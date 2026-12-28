@@ -15,6 +15,7 @@ import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.GridView;
 import android.widget.HorizontalScrollView;
 import android.widget.ListView;
@@ -510,14 +511,71 @@ public class MainActivity extends Activity {
         lp.setMarginEnd((int) (10 * density));
         card.setLayoutParams(lp);
 
-        ImageView logo = new ImageView(this);
-        logo.setLayoutParams(new LinearLayout.LayoutParams(
+        // Card container for logo + badges
+        FrameLayout logoContainer = new FrameLayout(this);
+        logoContainer.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, (int) (140 * density)));
+
+        ImageView logo = new ImageView(this);
+        logo.setLayoutParams(new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         logo.setBackgroundResource(R.drawable.bg_logo_tile);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         logo.setContentDescription(channel.name + " logo");
         LogoLoader.getInstance().load(logo.getContext(), channel.logo, logo);
-        card.addView(logo);
+        logoContainer.addView(logo);
+
+        // EPG Now badge
+        EpgStore.NowNext schedule = EpgStore.getInstance().getNowNext(channel);
+        if (schedule != null && schedule.nowText != null && !schedule.nowText.isEmpty()) {
+            TextView epgBadge = new TextView(this);
+            epgBadge.setText("NOW");
+            epgBadge.setTextSize(9f);
+            epgBadge.setTypeface(null, android.graphics.Typeface.BOLD);
+            epgBadge.setTextColor(0xFFFFFFFF);
+            epgBadge.setBackgroundColor(0xFF22D3EE);
+            epgBadge.setGravity(android.view.Gravity.CENTER);
+            FrameLayout.LayoutParams badgeParams = new FrameLayout.LayoutParams(
+                    (int) (40 * density), (int) (18 * density));
+            badgeParams.gravity = android.view.Gravity.TOP | android.view.Gravity.END;
+            badgeParams.setMargins(4, 4, 4, 4);
+            epgBadge.setLayoutParams(badgeParams);
+            logoContainer.addView(epgBadge);
+        }
+
+        // Health indicator (failed stream)
+        try {
+            org.json.JSONObject health = new org.json.JSONObject(Prefs.getChannelHealth(this));
+            if (health.has(channel.url) && !health.optJSONObject(channel.url).optBoolean("ok", true)) {
+                TextView healthBadge = new TextView(this);
+                healthBadge.setText("⚠");
+                healthBadge.setTextSize(14f);
+                healthBadge.setTextColor(0xFFFFFFFF);
+                healthBadge.setBackgroundColor(0xFFFB7185);
+                healthBadge.setGravity(android.view.Gravity.CENTER);
+                FrameLayout.LayoutParams hParams = new FrameLayout.LayoutParams(
+                        (int) (28 * density), (int) (28 * density));
+                hParams.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.END;
+                hParams.setMargins(4, 4, 4, 4);
+                healthBadge.setLayoutParams(hParams);
+                logoContainer.addView(healthBadge);
+            }
+        } catch (Exception ignored) {}
+
+        card.addView(logoContainer);
+
+        // Favorite badge
+        boolean isFav = Favorites.isFavorite(this, channel);
+        TextView favBadge = new TextView(this);
+        favBadge.setText(isFav ? "★" : "☆");
+        favBadge.setTextSize(20f);
+        favBadge.setTextColor(isFav ? 0xFFF5C518 : 0xFF9AA3B5);
+        favBadge.setGravity(android.view.Gravity.CENTER);
+        LinearLayout.LayoutParams favParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        favParams.gravity = android.view.Gravity.END;
+        favBadge.setLayoutParams(favParams);
+        card.addView(favBadge);
 
         TextView name = new TextView(this);
         name.setText(channel.name);
@@ -926,5 +984,34 @@ public class MainActivity extends Activity {
         sourceAdapter.notifyDataSetChanged();
         playlistFilter.setSelection(selected, false);
         updatingSourceSpinner = false;
+    }
+
+    /* ---------- Back button exit confirmation ---------- */
+    private boolean exitDialogShown = false;
+
+    @Override
+    public void onBackPressed() {
+        if (exitDialogShown) return;
+        exitDialogShown = true;
+        new AlertDialog.Builder(this)
+                .setTitle("Exit LiveTV?")
+                .setMessage("Press Back again to close the app.")
+                .setNegativeButton("Cancel", (d, w) -> exitDialogShown = false)
+                .setPositiveButton("Exit", (d, w) -> {
+                    exitDialogShown = false;
+                    finishAffinity();
+                    System.exit(0);
+                })
+                .setOnDismissListener(d -> exitDialogShown = false)
+                .show();
+    }
+
+    /* ---------- Remote hint bar ---------- */
+    private void showRemoteHint() {
+        if ("tv".equals(Prefs.getDeviceMode(this))) {
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                // Keep visible; user can dismiss by interacting
+            }, 8000);
+        }
     }
 }
