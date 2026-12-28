@@ -1,10 +1,12 @@
 package com.livetv.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.Button;
@@ -19,6 +21,16 @@ import com.livetv.app.data.Prefs;
 import com.livetv.app.model.PlaylistSource;
 import com.livetv.app.util.CrashLogger;
 import com.livetv.app.util.PlaybackLogger;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 public class SettingsActivity extends Activity {
     private EditText m3uUrlInput;
@@ -54,6 +66,8 @@ public class SettingsActivity extends Activity {
         Button btnCrashLog = findViewById(R.id.btnCrashLog);
         Button btnCopyCrashLog = findViewById(R.id.btnCopyCrashLog);
         Button btnClearLogs = findViewById(R.id.btnClearLogs);
+        Button btnBackup = findViewById(R.id.btnBackup);
+        Button btnRestore = findViewById(R.id.btnRestore);
         Button btnOpenPlaylists = findViewById(R.id.btnOpenPlaylists);
 
         m3uUrlInput.setText(Prefs.getM3uUrl(this));
@@ -137,9 +151,135 @@ public class SettingsActivity extends Activity {
             PlaybackLogger.clear(this);
             setStatus("Old crash and playback logs cleared. Next channel attempt starts a fresh playback log.");
         });
+        if (btnBackup != null) btnBackup.setOnClickListener(v -> exportBackup());
+        if (btnRestore != null) btnRestore.setOnClickListener(v -> importBackupDialog());
         updatePlaybackButtons();
 
         m3uUrlInput.post(() -> m3uUrlInput.requestFocus());
+    }
+
+    private void exportBackup() {
+        try {
+            JSONObject prefs = new JSONObject();
+            prefs.put("m3uUrl", Prefs.getM3uUrl(this));
+            prefs.put("epgUrl", Prefs.getEpgUrl(this));
+            prefs.put("userAgent", Prefs.getUserAgent(this));
+            prefs.put("deviceMode", Prefs.getDeviceMode(this));
+            prefs.put("engine", Prefs.getPlaybackEngine(this));
+            prefs.put("container", Prefs.getContainerPref(this));
+            prefs.put("buffer", Prefs.getBufferSize(this));
+            prefs.put("tunneling", Prefs.isTunnelingEnabled(this));
+            prefs.put("quality", Prefs.getVideoQuality(this));
+            prefs.put("aspect", Prefs.getAspectRatio(this));
+            prefs.put("rotation", Prefs.getRotationMode(this));
+            JSONArray favorites = new JSONArray();
+            for (String key : Favorites.get(this)) favorites.put(key);
+            JSONArray sources = new JSONArray();
+            List<PlaylistSource> stored = PlaylistStore.getSources(this);
+            for (PlaylistSource source : stored) {
+                JSONObject item = new JSONObject();
+                item.put("name", source.name);
+                item.put("url", source.url);
+                item.put("epgUrl", source.epgUrl);
+                sources.put(item);
+            }
+            PlaylistSource active = PlaylistStore.getActiveSource(this);
+            JSONObject root = new JSONObject();
+            root.put("app", "LiveTV");
+            root.put("backupVersion", 1);
+            root.put("exportedAt", System.currentTimeMillis());
+            root.put("prefs", prefs);
+            root.put("favorites", favorites);
+            root.put("sources", sources);
+            root.put("activeUrl", active != null ? active.url : "");
+            String json = root.toString();
+            String where = "";
+            File dir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
+            if (dir != null) {
+                if (!dir.exists()) dir.mkdirs();
+                File out = new File(dir, "LiveTV-backup.json");
+                FileOutputStream stream = new FileOutputStream(out);
+                try {
+                    stream.write(json.getBytes(StandardCharsets.UTF_8));
+                } finally {
+                    stream.close();
+                }
+                where = " Saved: " + out.getAbsolutePath();
+            }
+            ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (clipboard != null) {
+                clipboard.setPrimaryClip(ClipData.newPlainText("LiveTV backup", json));
+            }
+            setStatus("Backup ready (copied to clipboard)." + where
+                    + " Restore cheyadaniki Restore tap chesi paste cheyandi.");
+        } catch (Exception error) {
+            Toast.makeText(this, "Backup failed: " + error.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void importBackupDialog() {
+        EditText input = new EditText(this);
+        input.setHint("Paste LiveTV backup JSON");
+        input.setMinLines(4);
+        input.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+        new AlertDialog.Builder(this)
+                .setTitle("Restore backup")
+                .setView(input)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Restore", (dialog, which) -> applyBackup(input.getText().toString()))
+                .show();
+    }
+
+    private void applyBackup(String json) {
+        try {
+            JSONObject root = new JSONObject(json);
+            if (!"LiveTV".equals(root.optString("app"))) {
+                throw new IllegalArgumentException("Not a LiveTV backup");
+            }
+            JSONObject prefs = root.optJSONObject("prefs");
+            if (prefs != null) {
+                Prefs.setUrls(this, prefs.optString("m3uUrl", ""), prefs.optString("epgUrl", ""));
+                Prefs.setUserAgent(this, prefs.optString("userAgent", ""));
+                if (prefs.has("deviceMode")) {
+                    Prefs.setDeviceMode(this, prefs.optString("deviceMode", "phone"));
+                }
+                Prefs.setPlaybackEngine(this, prefs.optString("engine", "auto"));
+                Prefs.setContainerPref(this, prefs.optString("container", "auto"));
+                Prefs.setBufferSize(this, prefs.optString("buffer", "normal"));
+                if (prefs.has("tunneling")) {
+                    Prefs.setTunnelingEnabled(this, prefs.optBoolean("tunneling", false));
+                }
+                Prefs.setVideoQuality(this, prefs.optString("quality", "auto"));
+                Prefs.setAspectRatio(this, prefs.optString("aspect", "fit"));
+                Prefs.setRotationMode(this, prefs.optString("rotation", "auto"));
+            }
+            JSONArray favorites = root.optJSONArray("favorites");
+            if (favorites != null) {
+                Set<String> keys = new HashSet<>();
+                for (int i = 0; i < favorites.length(); i++) keys.add(favorites.optString(i));
+                Favorites.replaceAll(this, keys);
+            }
+            JSONArray sources = root.optJSONArray("sources");
+            String activeUrl = root.optString("activeUrl", "");
+            if (sources != null) {
+                for (int i = 0; i < sources.length(); i++) {
+                    JSONObject item = sources.optJSONObject(i);
+                    if (item == null) continue;
+                    String url = item.optString("url", "");
+                    if (url.isEmpty()) continue;
+                    try {
+                        PlaylistSource source = PlaylistStore.addOrUpdateSource(this,
+                                item.optString("name", "Playlist"), url, item.optString("epgUrl", ""));
+                        if (url.equals(activeUrl)) PlaylistStore.setActiveSource(this, source.id);
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+            Toast.makeText(this, "Backup restored. Settings refresh avuthundi.", Toast.LENGTH_LONG).show();
+            recreate();
+        } catch (Exception error) {
+            Toast.makeText(this, "Restore failed: " + error.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 
     private void updatePlaybackButtons() {

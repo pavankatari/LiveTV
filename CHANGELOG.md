@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.2.0 — 2026-12-28 (Backup & Restore, from TiviMate/OTT feature analysis)
+
+- Analyzed the TiviMate 6.0.0 and OTT Navigator 1.7.6.1 APKs (manifest,
+  permissions, native libraries, feature strings). Both use an FFmpeg JNI
+  video engine (libffmpegJNI.so; OTT also librtmp-jni.so); TiviMate is
+  additionally packed with DexProtector. Their proprietary code was not
+  copied — features below are our own clean-room implementation inspired by
+  their feature sets. Our Media3/ExoPlayer + LibVLC engine stays.
+- New Backup & Restore in Settings (feature present in both reference apps):
+  Backup exports settings, favorites and playlist sources to
+  `LiveTV-backup.json` (Documents in the app folder) and copies the JSON to
+  the clipboard; Restore pastes a backup JSON and reapplies everything.
+
 ## 3.1.0 — 2026-12-28 (player glass look, quick options, phone auto-rotate)
 
 - Player look rebuilt glass everywhere: floating glass top/bottom panels with

@@ -57,6 +57,11 @@ public final class Favorites {
         return !wasFavorite;
     }
 
+    public static void replaceAll(Context context, Set<String> keys) {
+        context.getSharedPreferences(NAME, Context.MODE_PRIVATE)
+                .edit().putStringSet(KEY, keys == null ? new HashSet<>() : new HashSet<>(keys)).apply();
+    }
+
     public static void clear(Context context) {
         context.getSharedPreferences(NAME, Context.MODE_PRIVATE)
                 .edit().remove(KEY).apply();
