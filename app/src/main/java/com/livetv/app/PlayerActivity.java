@@ -67,6 +67,10 @@ import org.videolan.libvlc.util.VLCVideoLayout;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -80,6 +84,8 @@ public class PlayerActivity extends Activity {
     public static final String EXTRA_SOURCE_ID = "source_id";
 
     private static final String FALLBACK_UA_2 = "Lavf/57.83.100";
+    private static final java.util.concurrent.ConcurrentHashMap<String, Integer> PROBED_KINDS =
+            new java.util.concurrent.ConcurrentHashMap<>();
 
     private String defaultUserAgent() {
         return "LiveTV/1.8 (Linux;Android " + Build.VERSION.SDK_INT + "; "
@@ -481,7 +487,7 @@ public class PlayerActivity extends Activity {
         trackSelector = new DefaultTrackSelector(this);
         try {
             trackSelector.setParameters(trackSelector.buildUponParameters()
-                    .setTunnelingEnabled(Prefs.isTunnelingEnabled(this)));
+                    .setTunnelingEnabled(false));
         } catch (Exception ignored) {
         }
         applyVideoQuality(Prefs.getVideoQuality(this), false);
@@ -1293,7 +1299,7 @@ public class PlayerActivity extends Activity {
         List<Integer> kinds = new ArrayList<>();
         int[] order = {initialKind, MediaSourceFactory.alternateKind(initialKind),
                 MediaSourceFactory.KIND_PROGRESSIVE, MediaSourceFactory.KIND_HLS,
-                MediaSourceFactory.KIND_DASH, MediaSourceFactory.KIND_SS};
+                MediaSourceFactory.KIND_DASH};
         for (int kind : order) {
             if (!kinds.contains(kind)) kinds.add(kind);
         }
@@ -1360,7 +1366,8 @@ public class PlayerActivity extends Activity {
         StringBuilder out = new StringBuilder();
         out.append("Cannot play this channel.");
         if (!detail.isEmpty()) {
-            out.append("\n").append(detail);
+            String shown = detail.length() > 220 ? detail.substring(0, 220) + "…" : detail;
+            out.append("\n").append(shown);
         }
         String failingUrl = redactedErrorUrl(error);
         if (failingUrl != null) {
@@ -1518,11 +1525,98 @@ public class PlayerActivity extends Activity {
         activeKind = initialKind;
         activeUserAgent = effectiveUserAgent(channel);
         usePlainHttp = true;
+        if ("auto".equals(containerPref) && needsProbe(channel)) {
+            final Channel probedChannel = channel;
+            final int probedIndex = index;
+            bufferingProgress.setVisibility(View.VISIBLE);
+            new Thread(() -> {
+                Integer kind = probeKind(probedChannel);
+                handler.post(() -> {
+                    if (isFinishing() || probedIndex != index || playlist.isEmpty()
+                            || playlist.get(index) != probedChannel) {
+                        return;
+                    }
+                    if (kind != null) {
+                        initialKind = kind;
+                        activeKind = kind;
+                    }
+                    logStart(probedChannel);
+                    startCurrentSource();
+                });
+            }).start();
+            return;
+        }
+        logStart(channel);
+        startCurrentSource();
+    }
+
+    private void logStart(Channel channel) {
         PlaybackLogger.write(this, "Starting channel: " + channel.name
                 + "\nFormat: " + MediaSourceFactory.formatName(activeKind)
                 + "\nTransport: Media3 HTTP"
                 + "\nUser-Agent source: " + userAgentSource(channel));
-        startCurrentSource();
+    }
+
+    private boolean needsProbe(Channel channel) {
+        if (channel == null || channel.url == null) return false;
+        String lower = channel.url.toLowerCase(Locale.US).trim();
+        if (!lower.startsWith("http://") && !lower.startsWith("https://")) return false;
+        if (PROBED_KINDS.containsKey(channel.url)) return false;
+        return MediaSourceFactory.inferKind(channel) == KIND_PROGRESSIVE;
+    }
+
+    private Integer probeKind(Channel channel) {
+        Integer cached = PROBED_KINDS.get(channel.url);
+        if (cached != null) return cached;
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(channel.url).openConnection();
+            connection.setConnectTimeout(6000);
+            connection.setReadTimeout(6000);
+            connection.setInstanceFollowRedirects(true);
+            connection.setRequestProperty("User-Agent", effectiveUserAgent(channel));
+            connection.setRequestProperty("Accept-Encoding", "identity");
+            if (channel.headers != null) {
+                for (java.util.Map.Entry<String, String> entry : channel.headers.entrySet()) {
+                    if (!"User-Agent".equalsIgnoreCase(entry.getKey())) {
+                        connection.setRequestProperty(entry.getKey(), entry.getValue());
+                    }
+                }
+            }
+            if (channel.referer != null && !channel.referer.trim().isEmpty()) {
+                connection.setRequestProperty("Referer", channel.referer.trim());
+            }
+            int code = connection.getResponseCode();
+            if (code < 200 || code >= 300) return null;
+            InputStream input = connection.getInputStream();
+            byte[] buffer = new byte[8192];
+            int read = 0;
+            while (read < buffer.length) {
+                int chunk = input.read(buffer, read, buffer.length - read);
+                if (chunk < 0) break;
+                read += chunk;
+            }
+            String head = new String(buffer, 0, read, StandardCharsets.ISO_8859_1);
+            Integer kind = null;
+            if (head.trim().startsWith("#EXTM3U")) {
+                kind = KIND_HLS;
+            } else if (head.contains("<MPD")) {
+                kind = KIND_DASH;
+            } else if (head.contains("<SmoothStreamingMedia")) {
+                kind = KIND_SS;
+            } else if (read > 0 && buffer[0] == 0x47) {
+                kind = KIND_PROGRESSIVE;
+            } else if (read > 8 && buffer[4] == 'f' && buffer[5] == 't'
+                    && buffer[6] == 'y' && buffer[7] == 'p') {
+                kind = KIND_PROGRESSIVE;
+            }
+            if (kind != null) PROBED_KINDS.put(channel.url, kind);
+            return kind;
+        } catch (Exception ignored) {
+            return null;
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
     }
 
     private void recordCurrentChannel() {

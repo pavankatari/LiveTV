@@ -1,5 +1,29 @@
 # Changelog
 
+## 3.2.2 — 2026-12-28 (format probing like OTT Navigator; garble/NPE fixes)
+
+- Root cause found by analyzing the DRMLIVE playlist (1645 channels: 1071
+  DASH .mpd, 424 HLS .m3u8, 136 extension-less URLs; 1193 channels carry
+  ClearKey license info). OTT Navigator plays everything because its FFmpeg
+  engine sniffs the actual stream format; our app forced a container from
+  the URL and wasted attempts on wrong ones.
+- New content probe: for extension-less/ambiguous HTTP URLs the player now
+  fetches the first bytes once and classifies them (#EXTM3U -> HLS,
+  <MPD -> DASH, SmoothStreaming -> SS, TS 0x47 / MP4 ftyp -> progressive),
+  caches the result, then plays with the right container on the first
+  attempt. Verified against the live DRMLIVE license server: ClearKey
+  license URLs answer POST {"kids":[...]} with JWK keys, which Media3's
+  ClearKey flow already uses.
+- Removed SmoothStreaming from the retry ladder (unless the channel itself
+  is SS): forcing SS on non-SS content crashed with an SsManifest
+  NullPointerException shown on the error screen.
+- Disabled ExoPlayer tunneling in code: tunneling is only valid with a
+  SurfaceView, and with our TextureView it corrupts frames (grey/green
+  garbled picture in the user's screenshot). The Settings tunneling toggle
+  is now effectively ignored for the built-in player.
+- Error screen detail is truncated so failures show a short summary
+  instead of a full stack message.
+
 ## 3.2.1 — 2026-12-28 (player darkness/confusion fixes from device screenshots)
 
 - Fixed dark video: the top/bottom scrims added in 3.1 stayed visible after
