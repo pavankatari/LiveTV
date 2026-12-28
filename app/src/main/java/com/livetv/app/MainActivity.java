@@ -18,11 +18,10 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.GridView;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.ListView;
-import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
-import android.widget.ImageView;
 import android.widget.Toast;
 
 import com.livetv.app.data.ChannelFilter;
@@ -44,14 +43,10 @@ import java.util.List;
 import java.util.Set;
 
 public class MainActivity extends Activity {
-    private ListView categoryList;
-    private LinearLayout categoryChipContainer;
-    private GridView channelGrid;
+    // Views (null-safe)
     private TextView statusText;
     private TextView emptyText;
     private Button btnLastChannel;
-    private View recentSection;
-    private LinearLayout recentChannelsRow;
     private Spinner playlistFilter;
     private View channelPreviewPanel;
     private ImageView previewLogo;
@@ -60,19 +55,31 @@ public class MainActivity extends Activity {
     private TextView previewNowNext;
     private Button btnPreviewWatch;
 
+    // Navigation buttons
+    private Button btnSearch;
+    private Button btnGuide;
+    private Button btnSettings;
+    private Button btnRefresh;
+    private Button btnManagePlaylists;
+    private Button navLive;
+    private Button navFavorites;
+    private Button navGuide;
+    private Button navPlaylists;
+
+    // Data
     private final List<Channel> allChannels = new ArrayList<>();
     private final List<Channel> filteredChannels = new ArrayList<>();
     private final List<String> categoryNames = new ArrayList<>();
     private final List<String> sourceNames = new ArrayList<>();
     private final List<String> sourceIds = new ArrayList<>();
-    private int selectedRow = 0;
 
     private ChannelAdapter channelAdapter;
-    private ArrayAdapter<String> categoryAdapter;
     private ArrayAdapter<String> sourceAdapter;
     private String selectedSourceId = "";
     private boolean updatingSourceSpinner;
     private String selectedCategory = ChannelFilter.CATEGORY_ALL;
+
+    // State
     private boolean startupApplied;
     private boolean pendingAutoLastChannel;
     private boolean pendingAutoStartupChannel;
@@ -80,87 +87,93 @@ public class MainActivity extends Activity {
     private long loadedPlaylistModified = -1L;
     private boolean loading;
     private boolean autoRefreshStarted;
+    private boolean isTvMode;
+
+    // Back button exit confirmation
+    private boolean exitDialogShown = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if ("tv".equals(Prefs.getDeviceMode(this))) {
+        isTvMode = "tv".equals(Prefs.getDeviceMode(this));
+        if (isTvMode) {
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         }
-        boolean tvLayout = "tv".equals(Prefs.getDeviceMode(this));
-        setContentView(tvLayout ? R.layout.activity_main_tv : R.layout.activity_main);
+        setContentView(R.layout.activity_main_tv);
 
-        statusText = findViewById(R.id.statusText);
-        emptyText = findViewById(R.id.emptyText);
-        playlistFilter = findViewById(R.id.playlistFilter);
-        channelGrid = findViewById(R.id.channelGrid);
-        channelPreviewPanel = findViewById(R.id.channelPreviewPanel);
-        previewLogo = findViewById(R.id.previewLogo);
-        previewChannelName = findViewById(R.id.previewChannelName);
-        previewChannelMeta = findViewById(R.id.previewChannelMeta);
-        previewNowNext = findViewById(R.id.previewNowNext);
-        btnPreviewWatch = findViewById(R.id.btnPreviewWatch);
+        initViews();
+        setupButtons();
+        setupSpinners();
+        setupChannelGrid();
+        setupPreviewPanel();
 
-        applyResponsiveCategoryWidth();
+        refreshChannelsAsync();
+        maybeCheckForUpdates();
+        loadEPG();
 
-        Button btnSearch = findViewById(R.id.btnSearch);
-        Button btnGuide = findViewById(R.id.btnGuide);
-        Button btnSettings = findViewById(R.id.btnSettings);
-        btnLastChannel = findViewById(R.id.btnLastChannel);
-        Button btnRefresh = findViewById(R.id.btnRefresh);
-        Button btnManagePlaylists = findViewById(R.id.btnManagePlaylists);
-        if (btnSearch != null) btnSearch.setOnClickListener(v -> startActivity(new Intent(this, SearchActivity.class)));
-        if (btnGuide != null) btnGuide.setOnClickListener(v -> startActivity(new Intent(this, GuideActivity.class)));
-        if (btnSettings != null) btnSettings.setOnClickListener(v -> {
-            if (Prefs.getPinLockSettings(this)) {
-                askPin(() -> startActivity(new Intent(MainActivity.this, SettingsActivity.class)),
-                        "Settings");
-                return;
-            }
-            startActivity(new Intent(MainActivity.this, SettingsActivity.class));
-        });
-        if (btnLastChannel != null) btnLastChannel.setOnClickListener(v -> openLastChannel());
-        if (btnRefresh != null) btnRefresh.setOnClickListener(v -> forceRefreshPlaylist());
-        if (btnManagePlaylists != null) btnManagePlaylists.setOnClickListener(v ->
-                openPlaylists());
+        // Auto-play last channel for family mode
+        if (Prefs.getFamilyMode(this) && Prefs.getFamilyAutoplay(this)) {
+            pendingAutoLastChannel = true;
+        }
+    }
 
-        Button navLive = findViewById(R.id.navLive);
-        Button navFavorites = findViewById(R.id.navFavorites);
-        Button navGuide = findViewById(R.id.navGuide);
-        Button navPlaylists = findViewById(R.id.navPlaylists);
-        if (navLive != null) navLive.setOnClickListener(v -> selectCategory(ChannelFilter.CATEGORY_ALL));
-        if (navFavorites != null) navFavorites.setOnClickListener(v -> selectCategory(ChannelFilter.CATEGORY_FAVORITES));
-        if (navGuide != null) navGuide.setOnClickListener(v -> startActivity(new Intent(this, GuideActivity.class)));
-        if (navPlaylists != null) navPlaylists.setOnClickListener(v ->
-                openPlaylists());
+    /* ---------- View initialization (null-safe) ---------- */
+    private void initViews() {
+        statusText = safeFindViewById(R.id.statusText);
+        emptyText = safeFindViewById(R.id.emptyText);
+        playlistFilter = safeFindViewById(R.id.playlistFilter);
+        btnLastChannel = safeFindViewById(R.id.btnLastChannel);
+        channelPreviewPanel = safeFindViewById(R.id.channelPreviewPanel);
+        previewLogo = safeFindViewById(R.id.previewLogo);
+        previewChannelName = safeFindViewById(R.id.previewChannelName);
+        previewChannelMeta = safeFindViewById(R.id.previewChannelMeta);
+        previewNowNext = safeFindViewById(R.id.previewNowNext);
+        btnPreviewWatch = safeFindViewById(R.id.btnPreviewWatch);
 
-        channelAdapter = new ChannelAdapter(this, filteredChannels);
-        channelAdapter.setOnChannelClickListener(new ChannelAdapter.OnChannelClickListener() {
-            @Override
-            public void onChannelClick(Channel channel, int position) {
-                if (position >= 0 && position < filteredChannels.size()) {
-                    startPlayer(position);
-                }
-            }
+        btnSearch = safeFindViewById(R.id.btnSearch);
+        btnGuide = safeFindViewById(R.id.btnGuide);
+        btnSettings = safeFindViewById(R.id.btnSettings);
+        btnRefresh = safeFindViewById(R.id.btnRefresh);
+        btnManagePlaylists = safeFindViewById(R.id.btnManagePlaylists);
+        navLive = safeFindViewById(R.id.navLive);
+        navFavorites = safeFindViewById(R.id.navFavorites);
+        navGuide = safeFindViewById(R.id.navGuide);
+        navPlaylists = safeFindViewById(R.id.navPlaylists);
+    }
 
-            @Override
-            public void onChannelLongClick(Channel channel, int position) {
-                if (position < 0 || position >= filteredChannels.size()) return;
-                Channel target = filteredChannels.get(position);
-                ChannelActions.showOptions(MainActivity.this, target,
-                        () -> startPlayer(position),
-                        () -> applyFilter());
-            }
+    @SuppressWarnings("unchecked")
+    private <T extends View> T safeFindViewById(int id) {
+        return (T) findViewById(id);
+    }
 
-            @Override
-            public void onFavoriteClick(Channel channel, int position) {
-                toggleFavorite(channel);
-            }
-        });
-        channelAdapter.setRowLayout("tv".equals(Prefs.getDeviceMode(this)));
-        channelGrid.setAdapter(channelAdapter);
-        applyGridColumnWidth();
+    /* ---------- Button setup ---------- */
+    private void setupButtons() {
+        if (btnSearch != null)
+            btnSearch.setOnClickListener(v -> startActivity(new Intent(this, SearchActivity.class)));
+        if (btnGuide != null)
+            btnGuide.setOnClickListener(v -> startActivity(new Intent(this, GuideActivity.class)));
+        if (btnSettings != null)
+            btnSettings.setOnClickListener(v -> openSettings());
+        if (btnLastChannel != null)
+            btnLastChannel.setOnClickListener(v -> openLastChannel());
+        if (btnRefresh != null)
+            btnRefresh.setOnClickListener(v -> forceRefreshPlaylist());
+        if (btnManagePlaylists != null)
+            btnManagePlaylists.setOnClickListener(v -> openPlaylists());
+        if (navLive != null)
+            navLive.setOnClickListener(v -> selectCategory(ChannelFilter.CATEGORY_ALL));
+        if (navFavorites != null)
+            navFavorites.setOnClickListener(v -> selectCategory(ChannelFilter.CATEGORY_FAVORITES));
+        if (navGuide != null)
+            navGuide.setOnClickListener(v -> startActivity(new Intent(this, GuideActivity.class)));
+        if (navPlaylists != null)
+            navPlaylists.setOnClickListener(v -> openPlaylists());
+        if (btnPreviewWatch != null)
+            btnPreviewWatch.setOnClickListener(v -> playPreviewChannel());
+    }
 
+    private void setupSpinners() {
+        if (playlistFilter == null || sourceAdapter == null) return;
         sourceAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, sourceNames);
         sourceAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         playlistFilter.setAdapter(sourceAdapter);
@@ -170,66 +183,65 @@ public class MainActivity extends Activity {
                 if (!updatingSourceSpinner && position >= 0 && position < sourceIds.size()) {
                     selectedSourceId = sourceIds.get(position);
                     selectedCategory = ChannelFilter.CATEGORY_ALL;
-                    renderCategories();
-                    if (categoryList != null) {
-                        categoryList.setSelection(0);
-                        categoryList.setItemChecked(0, true);
-                    }
                     applyFilter();
                 }
             }
             @Override public void onNothingSelected(AdapterView<?> parent) {}
         });
+    }
 
-        refreshChannelsAsync();
-        maybeCheckForUpdates();
-        if (!Prefs.getEpgUrl(this).isEmpty()) {
-            EpgStore.getInstance().ensureLoaded(this, () -> {
-                if (!isFinishing() && channelAdapter != null) {
-                    channelAdapter.notifyDataSetChanged();
+    private void setupChannelGrid() {
+        channelAdapter = new ChannelAdapter(this, filteredChannels);
+        channelAdapter.setOnChannelClickListener(new ChannelAdapter.OnChannelClickListener() {
+            @Override
+            public void onChannelClick(Channel channel, int position) {
+                if (position >= 0 && position < filteredChannels.size()) {
+                    startPlayer(position);
                 }
-            });
-        }
-        if (tvLayout) {
-            channelGrid.post(() -> channelGrid.requestFocus());
+            }
+            @Override
+            public void onChannelLongClick(Channel channel, int position) {
+                if (position < 0 || position >= filteredChannels.size()) return;
+                ChannelActions.showOptions(MainActivity.this, channel,
+                        () -> startPlayer(position),
+                        () -> applyFilter());
+            }
+            @Override
+            public void onFavoriteClick(Channel channel, int position) {
+                toggleFavorite(channel);
+            }
+        });
+        channelAdapter.setRowLayout(isTvMode);
+    }
+
+    private void setupPreviewPanel() {
+        if (btnPreviewWatch != null)
+            btnPreviewWatch.setOnClickListener(v -> playPreviewChannel());
+    }
+
+    /* ---------- Navigation helpers ---------- */
+    private void openSettings() {
+        if (Prefs.getPinLockSettings(this)) {
+            askPin(() -> startActivity(new Intent(MainActivity.this, SettingsActivity.class)), "Settings");
+        } else {
+            startActivity(new Intent(MainActivity.this, SettingsActivity.class));
         }
     }
 
-    @Override
-    public void onConfigurationChanged(Configuration newConfig) {
-        super.onConfigurationChanged(newConfig);
-        if (!"tv".equals(Prefs.getDeviceMode(this))) {
-            applyResponsiveCategoryWidth();
-            applyGridColumnWidth();
+    private void openPlaylists() {
+        if (Prefs.getPinLockPlaylists(this)) {
+            askPin(() -> startActivity(new Intent(MainActivity.this, PlaylistsActivity.class)), "Playlists");
+        } else {
+            startActivity(new Intent(MainActivity.this, PlaylistsActivity.class));
         }
     }
 
-    private void applyGridColumnWidth() {
-        if (channelGrid == null) {
-            return;
-        }
-        String mode = Prefs.getDeviceMode(this);
-        int widthDp = getResources().getConfiguration().screenWidthDp;
-        int columnDp = ("phone".equals(mode) && widthDp < 600)
-                ? Math.max(128, Math.min(170, (widthDp - 32) / 2 - 8)) : 270;
-        channelGrid.setColumnWidth(
-                (int) (columnDp * getResources().getDisplayMetrics().density));
+    private void openMovies() {
+        // Future: Movies/Series section
+        startActivity(new Intent(MainActivity.this, com.livetv.app.movies.MoviesActivity.class));
     }
 
-    private void applyResponsiveCategoryWidth() {
-        if (categoryList == null) {
-            return;
-        }
-        ViewGroup.LayoutParams lp = categoryList.getLayoutParams();
-        if (lp == null) {
-            return;
-        }
-        int widthDp = getResources().getConfiguration().screenWidthDp;
-        float density = getResources().getDisplayMetrics().density;
-        lp.width = (int) ((widthDp < 600 ? 150 : 240) * density);
-        categoryList.setLayoutParams(lp);
-    }
-
+    /* ---------- Lifecycle ---------- */
     @Override
     protected void onResume() {
         super.onResume();
@@ -241,106 +253,109 @@ public class MainActivity extends Activity {
         } else if (!allChannels.isEmpty()) {
             applyFilter();
         }
+        if (isTvMode && !filteredChannels.isEmpty()) {
+            GridView grid = safeFindViewById(R.id.channelGrid);
+            if (grid != null && grid.getAdapter() != null) {
+                grid.post(() -> grid.requestFocus());
+            }
+        }
     }
 
-    private void maybeCheckForUpdates() {
-        long lastCheck = Prefs.getLastUpdateCheck(this);
-        long now = System.currentTimeMillis();
-        if (now - lastCheck < 6L * 3600L * 1000L) return;
-        Prefs.setLastUpdateCheck(this, now);
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+    }
+
+    /* ---------- Channel loading ---------- */
+    private void refreshChannelsAsync() {
+        if (loading) return;
+        loading = true;
+        setStatus("Loading channels...");
         new Thread(() -> {
             try {
-                UpdateChecker.Release release = UpdateChecker.fetchLatestBlocking();
-                if (release != null && UpdateChecker.isNewerVersion(release.versionName)) {
-                    runOnUiThread(() -> UpdateChecker.showUpdateDialog(this, release));
-                }
-            } catch (Exception ignored) {
+                final List<Channel> channels = PlaylistStore.loadChannels(MainActivity.this);
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    loading = false;
+                    if (isFinishing()) return;
+                    allChannels.clear();
+                    allChannels.addAll(channels);
+                    loadedPlaylistModified = PlaylistStore.catalogSignature(MainActivity.this);
+                    refreshSourceFilter();
+                    categoryNames.clear();
+                    categoryNames.addAll(ChannelFilter.categories(allChannels));
+                    if (!startupApplied) {
+                        startupApplied = true;
+                        String startupMode = Prefs.getStartupMode(MainActivity.this);
+                        if ("last".equals(startupMode)) {
+                            pendingAutoLastChannel = true;
+                        } else if ("channel".equals(startupMode)) {
+                            pendingAutoStartupChannel = true;
+                        } else if (!"all".equals(startupMode)
+                                && !Favorites.get(MainActivity.this).isEmpty()) {
+                            selectedCategory = ChannelFilter.CATEGORY_FAVORITES;
+                        }
+                    }
+                    if (!categoryNames.contains(selectedCategory)) {
+                        selectedCategory = ChannelFilter.CATEGORY_ALL;
+                    }
+                    applyFilter();
+                    GridView grid = safeFindViewById(R.id.channelGrid);
+                    if (grid != null) {
+                        grid.setSelection(0);
+                        grid.requestFocus();
+                    }
+                    maybeAutoRefreshPlaylist();
+                    if (pendingAutoLastChannel) {
+                        pendingAutoLastChannel = false;
+                        openLastChannel();
+                    } else if (pendingAutoStartupChannel) {
+                        pendingAutoStartupChannel = false;
+                        openStartupChannel();
+                    } else if (Prefs.getFamilyMode(this) && Prefs.getFamilyAutoplay(this)) {
+                        openLastChannel();
+                    }
+                });
+            } catch (Exception e) {
+                loading = false;
+                new Handler(Looper.getMainLooper()).post(() ->
+                        setStatus("Error loading channels: " + e.getMessage()));
             }
         }).start();
     }
 
-    private void refreshChannelsAsync() {
-        if (loading) {
-            return;
-        }
-        loading = true;
-        statusText.setText("Loading channels...");
-        new Thread(() -> {
-            final List<Channel> channels = PlaylistStore.loadChannels(MainActivity.this);
-            new Handler(Looper.getMainLooper()).post(() -> {
-                loading = false;
-                if (isFinishing()) return;
-                allChannels.clear();
-                allChannels.addAll(channels);
-                loadedPlaylistModified = PlaylistStore.catalogSignature(MainActivity.this);
-                refreshSourceFilter();
-                categoryNames.clear();
-                categoryNames.addAll(ChannelFilter.categories(allChannels));
-                if (!startupApplied) {
-                    startupApplied = true;
-                    String startupMode = Prefs.getStartupMode(MainActivity.this);
-                    if ("last".equals(startupMode)) {
-                        pendingAutoLastChannel = true;
-                    } else if ("channel".equals(startupMode)) {
-                        pendingAutoStartupChannel = true;
-                    } else if (!"all".equals(startupMode)
-                            && !Favorites.get(MainActivity.this).isEmpty()) {
-                        selectedCategory = ChannelFilter.CATEGORY_FAVORITES;
-                    }
-                }
-                if (!categoryNames.contains(selectedCategory)) {
-                    selectedCategory = ChannelFilter.CATEGORY_ALL;
-                }
-                renderCategories();
-                applyFilter();
-                if (channelGrid != null) {
-                    channelGrid.setSelection(0);
-                    channelGrid.requestFocus();
-                }
-                maybeAutoRefreshPlaylist();
-                if (pendingAutoLastChannel) {
-                    pendingAutoLastChannel = false;
-                    openLastChannel();
-                } else if (pendingAutoStartupChannel) {
-                    pendingAutoStartupChannel = false;
-                    openStartupChannel();
-                } else if (Prefs.getFamilyMode(this) && Prefs.getFamilyAutoplay(this)) {
-                    openLastChannel();
-                }
-            });
-        }).start();
+    private void loadEPG() {
+        if (Prefs.getEpgUrl(this).isEmpty()) return;
+        EpgStore.getInstance().ensureLoaded(this, () -> {
+            if (!isFinishing() && channelAdapter != null) {
+                channelAdapter.notifyDataSetChanged();
+            }
+        });
     }
 
     private void maybeAutoRefreshPlaylist() {
-        if (autoRefreshStarted) {
-            return;
-        }
+        if (autoRefreshStarted) return;
         autoRefreshStarted = true;
         String url = Prefs.getM3uUrl(this);
-        if (url.isEmpty()) {
-            return;
-        }
+        if (url.isEmpty()) return;
         long now = System.currentTimeMillis();
         long modified = PlaylistStore.playlistLastModified(this);
         boolean stale = modified == 0L || (now - modified) > 24L * 60 * 60 * 1000;
-        if (!stale) {
-            return;
-        }
-        statusText.setText("Updating playlist...");
+        if (!stale) return;
+        setStatus("Updating playlist...");
         PlaylistStore.downloadToFile(this, url, new PlaylistStore.Callback() {
             @Override
             public void onSuccess(int channelCount) {
                 loadedPlaylistModified = -1L;
                 refreshChannelsAsync();
             }
-
             @Override
             public void onError(String message) {
-                updateStatus();
+                setStatus("Playlist update failed: " + message);
             }
         });
     }
 
+    /* ---------- Filter & UI ---------- */
     private void applyFilter() {
         List<Channel> sourceFiltered = new ArrayList<>();
         for (Channel channel : allChannels) {
@@ -363,208 +378,37 @@ public class MainActivity extends Activity {
         filteredChannels.clear();
         filteredChannels.addAll(result);
         if (channelAdapter != null) channelAdapter.notifyDataSetChanged();
-        if (channelGrid != null) channelGrid.setSelection(0);
-        renderRecentChannels();
-        updateNavigationSelection();
-        emptyText.setVisibility(filteredChannels.isEmpty() ? View.VISIBLE : View.GONE);
+        GridView grid = safeFindViewById(R.id.channelGrid);
+        if (grid != null) grid.setSelection(0);
+        if (emptyText != null) {
+            emptyText.setVisibility(filteredChannels.isEmpty() ? View.VISIBLE : View.GONE);
+        }
         updateStatus();
     }
 
-    private void renderCategories() {
-        if (categoryAdapter != null) {
-            categoryAdapter.notifyDataSetChanged();
-            int selectedIndex = categoryNames.indexOf(selectedCategory);
-            if (selectedIndex >= 0 && categoryList != null) categoryList.setItemChecked(selectedIndex, true);
-            return;
+    private void refreshSourceFilter() {
+        if (playlistFilter == null || sourceAdapter == null) return;
+        List<PlaylistSource> sources = PlaylistStore.getSources(this);
+        String previous = selectedSourceId;
+        sourceNames.clear();
+        sourceIds.clear();
+        sourceNames.add("All Playlists");
+        sourceIds.add("");
+        for (PlaylistSource source : sources) {
+            sourceNames.add(source.name);
+            sourceIds.add(source.id);
         }
-        if (categoryChipContainer == null) return;
-        categoryChipContainer.removeAllViews();
-        for (String category : categoryNames) {
-            boolean selected = category.equals(selectedCategory);
-            TextView chip = new TextView(this);
-            chip.setText(category);
-            chip.setTextSize(13);
-            chip.setTextColor(selected ? 0xFFFFFFFF : 0xFFAAB4C8);
-            chip.setGravity(android.view.Gravity.CENTER);
-            chip.setPadding(dp(14), dp(9), dp(14), dp(9));
-            chip.setBackgroundResource(R.drawable.bg_category_chip);
-            chip.setFocusable(true);
-            chip.setOnFocusChangeListener((v, focused) -> {
-                chip.setTextColor(focused ? 0xFFFFFFFF : (selected ? 0xFFFFFFFF : 0xFFAAB4C8));
-            });
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            params.setMarginEnd(dp(7));
-            categoryChipContainer.addView(chip, params);
-            chip.setOnClickListener(v -> {
-                selectedCategory = category;
-                renderCategories();
-                applyFilter();
-                channelGrid.setSelection(0);
-            });
-        }
-    }
-
-    private void selectCategory(String category) {
-        selectedCategory = category;
-        renderCategories();
-        applyFilter();
-        if (channelGrid != null) channelGrid.setSelection(0);
-    }
-
-    private void updateNavigationSelection() {
-        Button live = findViewById(R.id.navLive);
-        Button favorites = findViewById(R.id.navFavorites);
-        if (live != null) {
-            boolean selected = ChannelFilter.CATEGORY_ALL.equals(selectedCategory);
-            live.setSelected(selected);
-            live.setTextColor(selected ? getColor(R.color.accent) : 0xFFC6CEDD);
-        }
-        if (favorites != null) {
-            boolean selected = ChannelFilter.CATEGORY_FAVORITES.equals(selectedCategory);
-            favorites.setSelected(selected);
-            favorites.setTextColor(selected ? getColor(R.color.accent) : 0xFFC6CEDD);
-        }
-    }
-
-    private int dp(int value) {
-        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
-    }
-
-    /* ---------- TTS Accessibility ---------- */
-
-    private void showPreview(Channel channel) {
-        if (channelPreviewPanel == null) return;
-        channelPreviewPanel.setVisibility(View.VISIBLE);
-        previewChannelName.setText(channel.name);
-        String meta = channel.group == null || channel.group.isEmpty() ? "Live channel" : channel.group;
-        if (channel.sourceName != null && !channel.sourceName.isEmpty()) meta += "  •  " + channel.sourceName;
-        previewChannelMeta.setText(meta);
-        LogoLoader.getInstance().load(previewLogo.getContext(), channel.logo, previewLogo);
-        EpgStore.NowNext schedule = EpgStore.getInstance().getNowNext(channel);
-        if (schedule == null) {
-            previewNowNext.setText("Programme guide\n\nNo schedule information available for this channel.");
-        } else {
-            previewNowNext.setText("NOW\n" + schedule.nowText + "\n\nNEXT\n" + schedule.nextText);
-        }
-        boolean favorite = Favorites.isFavorite(this, channel);
-        // Speak channel name (TTS accessibility)
-        speak(channel.name);
-    }
-
-    private void hidePreview() {
-        if (channelPreviewPanel != null) channelPreviewPanel.setVisibility(View.GONE);
-    }
-
-    /* ---------- TTS Accessibility ---------- */
-    private android.speech.tts.TextToSpeech tts;
-
-    private void speak(String text) {
-        if (text == null || text.isEmpty()) return;
-        try {
-            if (tts == null) {
-                tts = new android.speech.tts.TextToSpeech(this, status -> {
-                    if (status == android.speech.tts.TextToSpeech.SUCCESS) {
-                        tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "LiveTV");
-                    }
-                });
-            } else {
-                tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "LiveTV");
-            }
-        } catch (Exception ignored) {}
-    }
-
-    private void renderRecentChannels() {
-        if (recentSection == null || recentChannelsRow == null) return;
-        recentChannelsRow.removeAllViews();
-        List<Channel> recent = RecentChannels.resolve(this, allChannels);
-        recentSection.setVisibility(recent.isEmpty() ? View.GONE : View.VISIBLE);
-        if (recent.isEmpty()) return;
-        boolean tv = "tv".equals(Prefs.getDeviceMode(this));
-        for (Channel channel : recent) {
-            LinearLayout card = new LinearLayout(this);
-            card.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            card.setOrientation(LinearLayout.HORIZONTAL);
-            card.setPadding(dp(9), dp(6), dp(11), dp(6));
-            card.setBackgroundResource(R.drawable.bg_card);
-            card.setClickable(true);
-            card.setFocusable(true);
-            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
-                    dp(tv ? 224 : 184), LinearLayout.LayoutParams.MATCH_PARENT);
-            cardParams.setMarginEnd(dp(7));
-            card.setLayoutParams(cardParams);
-
-            ImageView logo = new ImageView(this);
-            logo.setLayoutParams(new LinearLayout.LayoutParams(dp(46), dp(46)));
-            logo.setBackgroundResource(R.drawable.bg_logo_tile);
-            logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            logo.setContentDescription(channel.name + " logo");
-            LogoLoader.getInstance().load(logo.getContext(), channel.logo, logo);
-            card.addView(logo);
-
-            LinearLayout labels = new LinearLayout(this);
-            labels.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            labels.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout.LayoutParams labelsParams = new LinearLayout.LayoutParams(
-                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            labelsParams.setMarginStart(dp(9));
-            card.addView(labels, labelsParams);
-
-            TextView title = new TextView(this);
-            title.setText(channel.name);
-            title.setTextColor(getColor(R.color.focus_text));
-            title.setTextSize(14);
-            title.setTypeface(null, android.graphics.Typeface.BOLD);
-            title.setMaxLines(1);
-            title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            labels.addView(title);
-
-            TextView source = new TextView(this);
-            String subtitle = channel.group == null || channel.group.isEmpty()
-                    ? channel.sourceName : channel.group;
-            source.setText(subtitle == null || subtitle.isEmpty() ? "Live channel" : subtitle);
-            source.setTextColor(getColor(R.color.focus_muted_text));
-            source.setTextSize(11);
-            source.setMaxLines(1);
-            source.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            labels.addView(source);
-
-            card.setOnFocusChangeListener((v, focused) -> {
-                title.setTextColor(focused ? 0xFFFFFFFF : 0xFFF5F6F8);
-                source.setTextColor(focused ? 0xFFC9D2F2 : 0xFF9AA3B5);
-            });
-
-            card.setOnClickListener(v -> playRecent(channel));
-            card.setOnLongClickListener(v -> {
-                RecentChannels.remove(this, channel);
-                renderRecentChannels();
-                Toast.makeText(this, "Removed from watch history", Toast.LENGTH_SHORT).show();
-                return true;
-            });
-            recentChannelsRow.addView(card);
-        }
-    }
-
-    private void playRecent(Channel channel) {
-        int index = 0;
-        boolean found = false;
-        for (Channel candidate : allChannels) {
-            if (!channel.sourceId.isEmpty() && !channel.sourceId.equals(candidate.sourceId)) continue;
-            if (candidate.url.equals(channel.url)) { found = true; break; }
-            index++;
-        }
-        if (!found) {
-            Toast.makeText(this, "This channel is no longer in the playlist", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        Intent intent = new Intent(this, PlayerActivity.class);
-        intent.putExtra(PlayerActivity.EXTRA_MODE, ChannelFilter.MODE_ALL);
-        intent.putExtra(PlayerActivity.EXTRA_INDEX, index);
-        intent.putExtra(PlayerActivity.EXTRA_SOURCE_ID, channel.sourceId);
-        startActivity(intent);
+        int selected = Math.max(0, sourceIds.indexOf(previous));
+        if (!sourceIds.contains(previous)) selected = 0;
+        selectedSourceId = sourceIds.get(selected);
+        updatingSourceSpinner = true;
+        sourceAdapter.notifyDataSetChanged();
+        playlistFilter.setSelection(selected, false);
+        updatingSourceSpinner = false;
     }
 
     private void updateStatus() {
+        if (statusText == null) return;
         String text = filteredChannels.size() + " / " + allChannels.size() + " channels"
                 + "  •  " + PlaylistStore.getSources(this).size() + " playlists";
         if (!PlaylistStore.hasPlaylist(this)) {
@@ -575,31 +419,56 @@ public class MainActivity extends Activity {
             String lastName = Prefs.getLastChannelName(this);
             boolean hasLast = !Prefs.getLastChannelUrl(this).isEmpty();
             btnLastChannel.setVisibility(hasLast ? View.VISIBLE : View.GONE);
-            if (hasLast && !lastName.isEmpty()) btnLastChannel.setText("▶  Continue watching  ·  " + lastName);
+            if (hasLast && !lastName.isEmpty()) {
+                btnLastChannel.setText("▶  Continue watching  ·  " + lastName);
+            }
         }
     }
 
-    private void toggleFavorite(Channel channel) {
-        boolean nowFavorite = Favorites.toggle(this, channel);
-        Toast.makeText(this,
-                nowFavorite ? "Added to Favorites: " + channel.name
-                        : "Removed from Favorites: " + channel.name,
-                Toast.LENGTH_SHORT).show();
-        if (channelAdapter != null) channelAdapter.notifyDataSetChanged();
-        if (ChannelFilter.CATEGORY_FAVORITES.equals(selectedCategory)) {
-            applyFilter();
+    private void setStatus(String text) {
+        if (statusText != null) statusText.setText(text);
+    }
+
+    /* ---------- Playback ---------- */
+    private void startPlayer(int positionInFiltered) {
+        if (positionInFiltered < 0 || positionInFiltered >= filteredChannels.size()) return;
+        Channel channel = filteredChannels.get(positionInFiltered);
+        if (isParentalLocked(channel)) {
+            askParentalPin(() -> startPlayerDirect(positionInFiltered));
+            return;
         }
+        startPlayerDirect(positionInFiltered);
+    }
+
+    private void startPlayerDirect(int positionInFiltered) {
+        Intent intent = new Intent(this, PlayerActivity.class);
+        if (ChannelFilter.CATEGORY_FAVORITES.equals(selectedCategory)) {
+            intent.putExtra(PlayerActivity.EXTRA_MODE, ChannelFilter.MODE_FAVORITES);
+        } else if (ChannelFilter.CATEGORY_ALL.equals(selectedCategory)) {
+            intent.putExtra(PlayerActivity.EXTRA_MODE, ChannelFilter.MODE_ALL);
+        } else {
+            intent.putExtra(PlayerActivity.EXTRA_MODE, ChannelFilter.MODE_CATEGORY);
+            intent.putExtra(PlayerActivity.EXTRA_CATEGORY, selectedCategory);
+        }
+        intent.putExtra(PlayerActivity.EXTRA_INDEX, positionInFiltered);
+        intent.putExtra(PlayerActivity.EXTRA_SOURCE_ID, selectedSourceId);
+        startActivity(intent);
+    }
+
+    private void playPreviewChannel() {
+        GridView grid = safeFindViewById(R.id.channelGrid);
+        int pos = grid != null ? grid.getSelectedItemPosition() : 0;
+        startPlayer(pos);
     }
 
     private void forceRefreshPlaylist() {
         String url = Prefs.getM3uUrl(this);
         if (url.isEmpty()) {
-            Toast.makeText(this, "Add a playlist first",
-                    Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Add a playlist first", Toast.LENGTH_SHORT).show();
             startActivity(new Intent(this, PlaylistsActivity.class));
             return;
         }
-        statusText.setText("Updating playlist...");
+        setStatus("Updating playlist...");
         PlaylistStore.downloadToFile(this, url, new PlaylistStore.Callback() {
             @Override
             public void onSuccess(int channelCount) {
@@ -609,7 +478,6 @@ public class MainActivity extends Activity {
                         Toast.LENGTH_SHORT).show();
                 refreshChannelsAsync();
             }
-
             @Override
             public void onError(String message) {
                 Toast.makeText(MainActivity.this,
@@ -617,6 +485,31 @@ public class MainActivity extends Activity {
                 updateStatus();
             }
         });
+    }
+
+    private void openLastChannel() {
+        String lastUrl = Prefs.getLastChannelUrl(this);
+        if (lastUrl.isEmpty()) return;
+        String lastSourceId = Prefs.getLastChannelSourceId(this);
+        for (int i = 0; i < allChannels.size(); i++) {
+            if (lastUrl.equals(allChannels.get(i).url)
+                    && (lastSourceId.isEmpty() || lastSourceId.equals(allChannels.get(i).sourceId))) {
+                int sourceIndex = 0;
+                if (!lastSourceId.isEmpty()) {
+                    for (int j = 0; j < i; j++) {
+                        if (lastSourceId.equals(allChannels.get(j).sourceId)) sourceIndex++;
+                    }
+                } else sourceIndex = i;
+                Intent intent = new Intent(this, PlayerActivity.class);
+                intent.putExtra(PlayerActivity.EXTRA_MODE, ChannelFilter.MODE_ALL);
+                intent.putExtra(PlayerActivity.EXTRA_INDEX, sourceIndex);
+                intent.putExtra(PlayerActivity.EXTRA_SOURCE_ID, allChannels.get(i).sourceId);
+                startActivity(intent);
+                return;
+            }
+        }
+        Toast.makeText(this, "Last channel is not in the current playlist",
+                Toast.LENGTH_SHORT).show();
     }
 
     private void openStartupChannel() {
@@ -645,40 +538,58 @@ public class MainActivity extends Activity {
         Toast.makeText(this, "Startup channel playlist lo ledu", Toast.LENGTH_SHORT).show();
     }
 
-    private void openLastChannel() {
-        String lastUrl = Prefs.getLastChannelUrl(this);
-        if (lastUrl.isEmpty()) {
-            return;
-        }
-        String lastSourceId = Prefs.getLastChannelSourceId(this);
-        for (int i = 0; i < allChannels.size(); i++) {
-            if (lastUrl.equals(allChannels.get(i).url)
-                    && (lastSourceId.isEmpty() || lastSourceId.equals(allChannels.get(i).sourceId))) {
-                int sourceIndex = 0;
-                if (!lastSourceId.isEmpty()) {
-                    for (int j = 0; j < i; j++) {
-                        if (lastSourceId.equals(allChannels.get(j).sourceId)) sourceIndex++;
-                    }
-                } else sourceIndex = i;
-                Intent intent = new Intent(this, PlayerActivity.class);
-                intent.putExtra(PlayerActivity.EXTRA_MODE, ChannelFilter.MODE_ALL);
-                intent.putExtra(PlayerActivity.EXTRA_INDEX, sourceIndex);
-                intent.putExtra(PlayerActivity.EXTRA_SOURCE_ID, allChannels.get(i).sourceId);
-                startActivity(intent);
-                return;
-            }
-        }
-        Toast.makeText(this, "Last channel is not in the current playlist",
+    /* ---------- Favorites ---------- */
+    private void toggleFavorite(Channel channel) {
+        boolean nowFavorite = Favorites.toggle(this, channel);
+        Toast.makeText(this,
+                nowFavorite ? "Added to Favorites: " + channel.name
+                        : "Removed from Favorites: " + channel.name,
                 Toast.LENGTH_SHORT).show();
+        if (channelAdapter != null) channelAdapter.notifyDataSetChanged();
+        if (ChannelFilter.CATEGORY_FAVORITES.equals(selectedCategory)) {
+            applyFilter();
+        }
     }
 
-    private void openPlaylists() {
-        if (Prefs.getPinLockPlaylists(this)) {
-            askPin(() -> startActivity(new Intent(MainActivity.this, PlaylistsActivity.class)),
-                    "Playlists");
-            return;
-        }
-        startActivity(new Intent(MainActivity.this, PlaylistsActivity.class));
+    private void selectCategory(String category) {
+        selectedCategory = category;
+        applyFilter();
+        GridView grid = safeFindViewById(R.id.channelGrid);
+        if (grid != null) grid.setSelection(0);
+    }
+
+    /* ---------- Parental Control ---------- */
+    private boolean isParentalLocked(Channel channel) {
+        try {
+            org.json.JSONArray arr = new org.json.JSONArray(Prefs.getParentalLocked(this));
+            for (int i = 0; i < arr.length(); i++) {
+                if (arr.optString(i).equals(channel.name)) return true;
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    private void askParentalPin(Runnable onSuccess) {
+        EditText input = new EditText(this);
+        input.setHint("Enter PIN");
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER |
+                android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        input.setFilters(new android.text.InputFilter[]{
+                new android.text.InputFilter.LengthFilter(4)});
+        input.setSingleLine(true);
+        new AlertDialog.Builder(this)
+                .setTitle("Parental Control")
+                .setMessage("This channel is locked. Enter PIN to watch.")
+                .setView(input)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("OK", (d, w) -> {
+                    String code = input.getText().toString().trim();
+                    if (code.equals(Prefs.getPinCode(this))) {
+                        onSuccess.run();
+                    } else {
+                        Toast.makeText(this, "Wrong PIN", Toast.LENGTH_SHORT).show();
+                    }
+                }).show();
     }
 
     private void askPin(Runnable onSuccess, String feature) {
@@ -704,85 +615,23 @@ public class MainActivity extends Activity {
                 }).show();
     }
 
-    private void startPlayer(int positionInFiltered) {
-        if (positionInFiltered < 0 || positionInFiltered >= filteredChannels.size()) return;
-        Channel channel = filteredChannels.get(positionInFiltered);
-        if (isParentalLocked(channel)) {
-            askParentalPin(() -> startPlayerDirect(positionInFiltered));
-            return;
-        }
-        startPlayerDirect(positionInFiltered);
-    }
-
-    private void startPlayerDirect(int positionInFiltered) {
-        Intent intent = new Intent(this, PlayerActivity.class);
-        if (ChannelFilter.CATEGORY_FAVORITES.equals(selectedCategory)) {
-            intent.putExtra(PlayerActivity.EXTRA_MODE, ChannelFilter.MODE_FAVORITES);
-        } else if (ChannelFilter.CATEGORY_ALL.equals(selectedCategory)) {
-            intent.putExtra(PlayerActivity.EXTRA_MODE, ChannelFilter.MODE_ALL);
-        } else {
-            intent.putExtra(PlayerActivity.EXTRA_MODE, ChannelFilter.MODE_CATEGORY);
-            intent.putExtra(PlayerActivity.EXTRA_CATEGORY, selectedCategory);
-        }
-        intent.putExtra(PlayerActivity.EXTRA_INDEX, positionInFiltered);
-        intent.putExtra(PlayerActivity.EXTRA_SOURCE_ID, selectedSourceId);
-        startActivity(intent);
-    }
-
-    private boolean isParentalLocked(Channel channel) {
-        try {
-            org.json.JSONArray arr = new org.json.JSONArray(Prefs.getParentalLocked(this));
-            for (int i = 0; i < arr.length(); i++) {
-                if (arr.optString(i).equals(channel.name)) return true;
-            }
-        } catch (Exception ignored) {}
-        return false;
-    }
-
-    private void askParentalPin(Runnable onSuccess) {
-        EditText input = new EditText(this);
-        input.setHint("Enter parental PIN");
-        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER |
-                android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);
-        input.setSingleLine(true);
-        new AlertDialog.Builder(this)
-                .setTitle("Parental Control")
-                .setMessage("This channel is locked. Enter PIN to watch.")
-                .setView(input)
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("OK", (d, w) -> {
-                    String pin = input.getText().toString().trim();
-                    if (pin.equals(Prefs.getParentalPin(this))) {
-                        onSuccess.run();
-                    } else {
-                        Toast.makeText(this, "Wrong PIN", Toast.LENGTH_SHORT).show();
-                    }
-                }).show();
-    }
-
-    private void refreshSourceFilter() {
-        if (playlistFilter == null || sourceAdapter == null) return;
-        List<PlaylistSource> sources = PlaylistStore.getSources(this);
-        String previous = selectedSourceId;
-        sourceNames.clear();
-        sourceIds.clear();
-        sourceNames.add("All Playlists");
-        sourceIds.add("");
-        for (PlaylistSource source : sources) {
-            sourceNames.add(source.name);
-            sourceIds.add(source.id);
-        }
-        int selected = Math.max(0, sourceIds.indexOf(previous));
-        if (!sourceIds.contains(previous)) selected = 0;
-        selectedSourceId = sourceIds.get(selected);
-        updatingSourceSpinner = true;
-        sourceAdapter.notifyDataSetChanged();
-        playlistFilter.setSelection(selected, false);
-        updatingSourceSpinner = false;
+    /* ---------- Update checker ---------- */
+    private void maybeCheckForUpdates() {
+        long lastCheck = Prefs.getLastUpdateCheck(this);
+        long now = System.currentTimeMillis();
+        if (now - lastCheck < 6L * 3600L * 1000L) return;
+        Prefs.setLastUpdateCheck(this, now);
+        new Thread(() -> {
+            try {
+                UpdateChecker.Release release = UpdateChecker.fetchLatestBlocking();
+                if (release != null && UpdateChecker.isNewerVersion(release.versionName)) {
+                    runOnUiThread(() -> UpdateChecker.showUpdateDialog(this, release));
+                }
+            } catch (Exception ignored) {}
+        }).start();
     }
 
     /* ---------- Back button exit confirmation ---------- */
-    private boolean exitDialogShown = false;
 
     @Override
     public void onBackPressed() {
@@ -801,12 +650,12 @@ public class MainActivity extends Activity {
                 .show();
     }
 
-    /* ---------- Remote hint bar ---------- */
-    private void showRemoteHint() {
-        if ("tv".equals(Prefs.getDeviceMode(this))) {
-            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-                // Keep visible; user can dismiss by interacting
-            }, 8000);
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (keyCode >= KeyEvent.KEYCODE_0 && keyCode <= KeyEvent.KEYCODE_9) {
+            // Number key zapping - handled in PlayerActivity
+            return super.onKeyDown(keyCode, event);
         }
+        return super.onKeyDown(keyCode, event);
     }
 }

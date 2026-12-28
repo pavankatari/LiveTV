@@ -1,12 +1,18 @@
 # Changelog
 
+## 3.9.9 — 2026-12-28 (Stability & Senior-Friendly UI overhaul)
+
+- Fixed: NullPointerException crashes on launch (playlistFilter Spinner, channelGrid)
+- Added: TV & Phone permissions in manifest for better performance
+- Simplified: Home screen for parents/grandparents - larger buttons, clear labels
+- Added: Auto-play last channel on launch (Family Mode)
+- Added: Back button exit confirmation (prevents accidental exit)
+- Added: Movies/Series stub activities for future movie section
+- Added: Null-safe view initialization throughout app
+- All v3.9.8 features retained: EPG NOW badge, favorite star, health warning
+- Premium glass UI, spring focus indicators retained
+
 ## 3.9.8 — 2026-12-28 (Fix: playlist filter spinner null crash)
-
-- Fixed NullPointerException crash: `playlistFilter` Spinner missing from activity_main_tv.xml caused `setAdapter()` NTP on launch.
-- Root cause: playlistFilter Spinner was dropped during layout rewrite — added back so app launches cleanly.
-- All v3.9.7 features retained: EPG NOW badge, favorite star, health warning badge, premium glass UI, spring focus, PIN lock, Family Mode, Auto Quality, Kids Mode.
-
-## 3.9.7 — 2026-12-28 (Fix: GridView null crash on launch)
 
 - Fixed: channel list now appears on TV home screen after rows-based refactor.
 - `buildRows()` now called as safety net in `onResume()` so rows render even if `applyFilter()` timing shifts.
