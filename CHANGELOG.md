@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.9.3 — 2026-12-28 (Crash fix: app won't launch on some TV boxes)
+
+- Fixed crash on app launch: `Unknown scene name: set` RuntimeException in `ModeSelectActivity.setContentView()`.
+- Root cause: `styles.xml` referenced View animation files (`activity_in`/`activity_out`) as window transitions, but transitions require `res/transition/` format — this broke `setContentView()` on certain Android TV boxes.
+- Removed `windowEnterTransition`/`windowExitTransition` from theme so app launches cleanly on all devices.
+- All v3.9.2 features retained: premium glass UI, spring focus, ambient glow, accent colors, themes, accessibility, compact HUD, Netflix-style shelves.
+
 ## 3.9.2 — 2026-12-28 (Premium visual overhaul: glass UI, spring focus, ambient glow)
 
 - Premium Deep Space interface: dark glassmorphism surfaces, rim highlights, rounded everything, ambient backdrop glows.
