@@ -1,10 +1,8 @@
 package com.livetv.app
 
-import android.app.Activity
+import androidx.activity.ComponentActivity
 import android.content.pm.ActivityInfo
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -14,18 +12,21 @@ import android.widget.Toast
 import com.livetv.app.data.Prefs
 import com.livetv.app.data.PlaylistStore
 import com.livetv.app.model.Channel
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-class ChannelHealthActivity : Activity() {
+class ChannelHealthActivity : ComponentActivity() {
     private lateinit var listView: ListView
     private lateinit var status: TextView
     private lateinit var btnCheck: Button
     private val items = mutableListOf<HealthItem>()
     private lateinit var adapter: ArrayAdapter<String>
-    private val main = Handler(Looper.getMainLooper())
 
     private data class HealthItem(
         var name: String = "",
@@ -84,28 +85,22 @@ class ChannelHealthActivity : Activity() {
         btnCheck.text = "Checking..."
         status.text = "Running health check..."
 
-        Thread {
-            val channels = PlaylistStore.loadChannels(this)
+        lifecycleScope.launch {
+            val channels = withContext(Dispatchers.IO) { PlaylistStore.loadChannels(this@ChannelHealthActivity) }
             val results = mutableListOf<HealthItem>()
             for (c in channels) {
-                val h = HealthItem()
-                h.name = c.name
-                h.url = c.url
-                h.ok = testUrl(c.url)
-                h.result = if (h.ok) "OK" else "Failed"
-                results.add(h)
-                main.post { refreshList() }
-            }
-            items.clear()
-            items.addAll(results)
-            saveHealth(results.toList())
-            main.post {
-                btnCheck.isEnabled = true
-                btnCheck.text = "Run Health Check"
+                val ok = withContext(Dispatchers.IO) { testUrl(c.url) }
+                results.add(HealthItem(name = c.name, url = c.url, ok = ok, result = if (ok) "OK" else "Failed"))
+                items.clear()
+                items.addAll(results)
                 refreshList()
-                Toast.makeText(this@ChannelHealthActivity, "Health check complete", Toast.LENGTH_SHORT).show()
             }
-        }.start()
+            saveHealth(results.toList())
+            btnCheck.isEnabled = true
+            btnCheck.text = "Run Health Check"
+            refreshList()
+            Toast.makeText(this@ChannelHealthActivity, "Health check complete", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun testUrl(url: String): Boolean {

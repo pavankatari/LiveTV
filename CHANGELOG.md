@@ -4,7 +4,9 @@
 
 - Channel loading now uses Kotlin coroutines (lifecycleScope + Dispatchers.IO) in Main, Guide, Search, Startup picker — auto-cancels on close, no leaked threads
 - Added WorkManager background playlist refresh (daily, network-only) via new PlaylistRefreshWorker + PlaylistStore.downloadToFileSuspend
-- Main/Guide/Search/StartupPicker activities now extend ComponentActivity (LifecycleOwner)
+- Playlist download + EPG loading internals converted to coroutines (same callback APIs, no behavior change)
+- Health check, update check, and sample playlist loading also coroutine-based
+- Main/Guide/Search/StartupPicker/Updates/Health/Playlists/App settings activities now extend ComponentActivity (LifecycleOwner)
 - All v3.10.0 features retained: full Kotlin codebase, Family Mode, PIN lock, Auto Quality, Kids Mode
 
 ## 3.10.0 — 2026-12-29 (Full Kotlin migration)

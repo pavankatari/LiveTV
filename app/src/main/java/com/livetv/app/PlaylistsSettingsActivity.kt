@@ -1,6 +1,6 @@
 package com.livetv.app
 
-import android.app.Activity
+import androidx.activity.ComponentActivity
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.os.Bundle
@@ -14,8 +14,12 @@ import android.widget.Toast
 import com.livetv.app.data.EpgStore
 import com.livetv.app.data.PlaylistStore
 import com.livetv.app.data.Prefs
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-class PlaylistsSettingsActivity : Activity() {
+class PlaylistsSettingsActivity : ComponentActivity() {
     private lateinit var m3uUrlInput: EditText
     private lateinit var epgUrlInput: EditText
     private lateinit var uaInput: EditText
@@ -77,20 +81,14 @@ class PlaylistsSettingsActivity : Activity() {
 
     private fun loadSample() {
         setStatus("Loading sample playlist...")
-        Thread {
+        lifecycleScope.launch {
             try {
-                val count = PlaylistStore.loadSampleToFile(this)
-                val msg = "Sample playlist loaded: $count test channels."
-                Handler(Looper.getMainLooper()).post {
-                    if (!isFinishing()) setStatus(msg)
-                }
+                val count = withContext(Dispatchers.IO) { PlaylistStore.loadSampleToFile(this@PlaylistsSettingsActivity) }
+                if (!isFinishing) setStatus("Sample playlist loaded: $count test channels.")
             } catch (e: Exception) {
-                val msg = "Sample failed: ${e.message}"
-                Handler(Looper.getMainLooper()).post {
-                    if (!isFinishing()) setStatus(msg)
-                }
+                if (!isFinishing) setStatus("Sample failed: ${e.message}")
             }
-        }.start()
+        }
     }
 
     private fun setStatus(text: String) {

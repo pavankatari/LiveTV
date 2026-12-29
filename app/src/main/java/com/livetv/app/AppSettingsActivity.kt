@@ -1,6 +1,6 @@
 package com.livetv.app
 
-import android.app.Activity
+import androidx.activity.ComponentActivity
 import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -20,6 +20,10 @@ import com.livetv.app.data.Favorites
 import com.livetv.app.data.HiddenChannels
 import com.livetv.app.data.PlaylistStore
 import com.livetv.app.data.Prefs
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -27,7 +31,7 @@ import java.io.FileOutputStream
 import java.nio.charset.StandardCharsets
 import java.util.HashSet
 
-class AppSettingsActivity : Activity() {
+class AppSettingsActivity : ComponentActivity() {
     private var status: TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -182,20 +186,14 @@ class AppSettingsActivity : Activity() {
 
     private fun loadSample() {
         setStatus("Loading sample playlist...")
-        Thread {
+        lifecycleScope.launch {
             try {
-                val count = PlaylistStore.loadSampleToFile(this@AppSettingsActivity)
-                val msg = "Sample playlist loaded: $count test channels."
-                Handler(Looper.getMainLooper()).post {
-                    if (!isFinishing) setStatus(msg)
-                }
+                val count = withContext(Dispatchers.IO) { PlaylistStore.loadSampleToFile(this@AppSettingsActivity) }
+                if (!isFinishing) setStatus("Sample playlist loaded: $count test channels.")
             } catch (e: Exception) {
-                val msg = "Sample failed: " + e.message
-                Handler(Looper.getMainLooper()).post {
-                    if (!isFinishing) setStatus(msg)
-                }
+                if (!isFinishing) setStatus("Sample failed: ${e.message}")
             }
-        }.start()
+        }
     }
 
     private fun setStatus(text: String) {

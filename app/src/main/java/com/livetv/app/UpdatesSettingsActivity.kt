@@ -1,6 +1,6 @@
 package com.livetv.app
 
-import android.app.Activity
+import androidx.activity.ComponentActivity
 import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.os.Handler
@@ -9,8 +9,12 @@ import android.widget.Button
 import android.widget.TextView
 import com.livetv.app.data.Prefs
 import com.livetv.app.util.UpdateChecker
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-class UpdatesSettingsActivity : Activity() {
+class UpdatesSettingsActivity : ComponentActivity() {
     private lateinit var btnCheck: Button
     private lateinit var status: TextView
 
@@ -33,26 +37,23 @@ class UpdatesSettingsActivity : Activity() {
     }
 
     private fun checkForUpdateNow() {
-        setStatus("Update check avuthundi…")
-        Thread {
-            try {
-                val release = UpdateChecker.fetchLatestBlocking()
-                runOnUiThread {
-                    if (isFinishing) return@runOnUiThread
-                    if (release != null && UpdateChecker.isNewerVersion(release.versionName)) {
-                        UpdateChecker.showUpdateDialog(this, release)
-                    } else {
-                        setStatus("Mee app latest version (${BuildConfig.VERSION_NAME}) lo undi.")
-                    }
-                }
-            } catch (error: Exception) {
-                runOnUiThread {
-                    if (!isFinishing) {
-                        setStatus("Update check failed: ${error.message}")
-                    }
-                }
+        setStatus("Update check avuthundi\u2026")
+        lifecycleScope.launch {
+            var errorMessage: String? = null
+            val release = try {
+                withContext(Dispatchers.IO) { UpdateChecker.fetchLatestBlocking() }
+            } catch (e: Exception) {
+                errorMessage = e.message
+                null
             }
-        }.start()
+            if (isFinishing) return@launch
+            when {
+                release != null && UpdateChecker.isNewerVersion(release.versionName) ->
+                    UpdateChecker.showUpdateDialog(this@UpdatesSettingsActivity, release)
+                errorMessage != null -> setStatus("Update check failed: $errorMessage")
+                else -> setStatus("Mee app latest version (${BuildConfig.VERSION_NAME}) lo undi.")
+            }
+        }
     }
 
     private fun setStatus(text: String) {

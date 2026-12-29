@@ -4,6 +4,8 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import com.livetv.app.model.Channel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 import java.io.InputStream
@@ -15,6 +17,7 @@ import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
 object EpgStore {
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main)
     @JvmStatic fun getInstance(): EpgStore = this
 
     data class Programme(
@@ -67,34 +70,38 @@ object EpgStore {
             }
             loading = true
             val epgUrl = url
-            Thread {
-                var ok = false
-                var connection: HttpURLConnection? = null
-                try {
-                    val target = URL(epgUrl)
-                    connection = target.openConnection() as HttpURLConnection
-                    connection.instanceFollowRedirects = true
-                    connection.connectTimeout = 15000
-                    connection.readTimeout = 60000
-                    connection.setRequestProperty("User-Agent", "LiveTV/1.0 Android")
-                    if (connection.responseCode == 200) {
-                        connection.inputStream.use { input ->
-                            ok = parse(input)
+            scope.launch {
+                val ok = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    var result = false
+                    var connection: HttpURLConnection? = null
+                    try {
+                        val target = URL(epgUrl)
+                        connection = target.openConnection() as HttpURLConnection
+                        connection.instanceFollowRedirects = true
+                        connection.connectTimeout = 15000
+                        connection.readTimeout = 60000
+                        connection.setRequestProperty("User-Agent", "LiveTV/1.0 Android")
+                        if (connection.responseCode == 200) {
+                            connection.inputStream.use { input ->
+                                result = parse(input)
+                            }
                         }
+                    } catch (ignored: Exception) {
+                        result = false
+                    } finally {
+                        connection?.disconnect()
                     }
-                } catch (ignored: Exception) {
-                    ok = false
-                } finally {
-                    connection?.disconnect()
+                    result
                 }
+                val callbacks: List<Runnable>
                 synchronized(this@EpgStore) {
                     loading = false
                     loaded = ok
-                    val callbacks = pending.toMutableList()
+                    callbacks = pending.toMutableList()
                     pending.clear()
-                    callbacks.forEach { main.post { it.run() } }
                 }
-            }.start()
+                callbacks.forEach { it.run() }
+            }
         }
     }
 
