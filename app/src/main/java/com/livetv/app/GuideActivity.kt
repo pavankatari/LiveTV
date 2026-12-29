@@ -1,6 +1,6 @@
 package com.livetv.app
 
-import android.app.Activity
+import androidx.activity.ComponentActivity
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
@@ -14,8 +14,12 @@ import com.livetv.app.data.PlaylistStore
 import com.livetv.app.data.Prefs
 import com.livetv.app.model.Channel
 import com.livetv.app.ui.GuideAdapter
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-class GuideActivity : Activity() {
+class GuideActivity : ComponentActivity() {
     private lateinit var guideList: ListView
     private lateinit var guideStatusText: TextView
 
@@ -46,16 +50,14 @@ class GuideActivity : Activity() {
         }
 
         guideStatusText.text = "Loading channels..."
-        Thread {
-            val channels = PlaylistStore.loadChannels(this)
-            Handler(Looper.getMainLooper()).post {
-                if (isFinishing) return@post
-                allChannels.clear()
-                allChannels.addAll(channels)
-                adapter.notifyDataSetChanged()
-                loadEpg()
-            }
-        }.start()
+        lifecycleScope.launch {
+            val channels = withContext(Dispatchers.IO) { PlaylistStore.loadChannels(this@GuideActivity) }
+            if (isFinishing) return@launch
+            allChannels.clear()
+            allChannels.addAll(channels)
+            adapter.notifyDataSetChanged()
+            loadEpg()
+        }
     }
 
     private fun launchPlayer(position: Int) {

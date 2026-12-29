@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.10.1 — 2026-12-29 (Kotlin coroutines + background refresh)
+
+- Channel loading now uses Kotlin coroutines (lifecycleScope + Dispatchers.IO) in Main, Guide, Search, Startup picker — auto-cancels on close, no leaked threads
+- Added WorkManager background playlist refresh (daily, network-only) via new PlaylistRefreshWorker + PlaylistStore.downloadToFileSuspend
+- Main/Guide/Search/StartupPicker activities now extend ComponentActivity (LifecycleOwner)
+- All v3.10.0 features retained: full Kotlin codebase, Family Mode, PIN lock, Auto Quality, Kids Mode
+
 ## 3.10.0 — 2026-12-29 (Full Kotlin migration)
 
 - Migrated entire codebase from Java to Kotlin (49 .kt files, 0 .java files)

@@ -20,8 +20,8 @@ android {
         applicationId "com.livetv.app"
         minSdk 24
         targetSdk 34
-        versionCode 66
-        versionName "3.10.0"
+        versionCode 67
+        versionName "3.10.1"
     }
 
     signingConfigs {
@@ -81,5 +81,7 @@ dependencies {
     kapt 'androidx.room:room-compiler:2.6.1'
 
     // WorkManager - background playlist/EPG refresh
-    implementation 'androidx.work:work-runtime:2.9.0'
+    implementation 'androidx.work:work-runtime-ktx:2.9.0'
+    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.6'
+    implementation 'androidx.activity:activity-ktx:1.9.3'
 }

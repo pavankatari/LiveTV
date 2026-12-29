@@ -11,6 +11,8 @@ import com.livetv.app.model.PlaylistSource
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
@@ -315,6 +317,38 @@ object PlaylistStore {
                 main.post { callback.onError(e.message ?: "Download failed") }
             }
         }.start()
+    }
+
+
+    /** Coroutine version of [downloadToFile] for WorkManager/background use. Runs on IO. */
+    suspend fun downloadToFileSuspend(context: Context, url: String): Int = withContext(Dispatchers.IO) {
+        val source = findSource(context, url) ?: addOrUpdateSource(context, defaultName(url), url, "")
+        var userAgent = Prefs.getUserAgent(context)
+        if (userAgent.isEmpty()) {
+            userAgent = "OTT Navigator/1.7.6.1 (Linux;Android ${Build.VERSION.SDK_INT}; " +
+                "${Prefs.getInstallationId(context)}) ExoPlayerLib/2.15.1"
+        }
+        val client = OkHttpClient.Builder()
+            .cookieJar(CookieStore.getInstance())
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .build()
+        val request = Request.Builder().url(source.url)
+            .header("User-Agent", userAgent)
+            .get()
+            .build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("Server returned HTTP ${response.code}")
+            if (response.body == null) throw IOException("Empty response from server")
+            val bytes = readAll(response.body!!.byteStream(), MAX_BYTES)
+            val text = String(bytes, StandardCharsets.UTF_8)
+            val channels = PlaylistParser.parseString(text)
+            if (channels.isEmpty()) throw IOException("No channels found. Check the M3U URL.")
+            writeText(File(context.getFilesDir(), source.cacheFile), text)
+            channels.size
+        }
     }
 
     private fun findSource(context: Context, url: String): PlaylistSource? {

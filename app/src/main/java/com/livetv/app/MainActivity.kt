@@ -1,6 +1,6 @@
 package com.livetv.app
 
-import android.app.Activity
+import androidx.activity.ComponentActivity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -30,9 +30,14 @@ import com.livetv.app.ui.ChannelAdapter
 import com.livetv.app.util.ChannelActions
 import com.livetv.app.util.UpdateChecker
 import com.livetv.app.util.LogoLoader
+import com.livetv.app.work.PlaylistRefreshWorker
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
     // Views (null-safe)
     private lateinit var statusText: TextView
     private lateinit var emptyText: TextView
@@ -100,6 +105,7 @@ class MainActivity : Activity() {
         refreshChannelsAsync()
         maybeCheckForUpdates()
         loadEPG()
+        PlaylistRefreshWorker.schedule(this)
 
         // Auto-play last channel for family mode
         if (Prefs.getFamilyMode(this) && Prefs.getFamilyAutoplay(this)) {
@@ -239,25 +245,24 @@ class MainActivity : Activity() {
         if (loading) return
         loading = true
         setStatus("Loading channels...")
-        Thread {
+        lifecycleScope.launch {
             try {
-                val channels = PlaylistStore.loadChannels(this)
-                Handler(Looper.getMainLooper()).post {
+                val channels = withContext(Dispatchers.IO) { PlaylistStore.loadChannels(this@MainActivity) }
                     loading = false
-                    if (isFinishing) return@post
+                    if (isFinishing) return@launch
                     allChannels.clear()
                     allChannels.addAll(channels)
-                    loadedPlaylistModified = PlaylistStore.catalogSignature(this)
+                    loadedPlaylistModified = PlaylistStore.catalogSignature(this@MainActivity)
                     refreshSourceFilter()
                     categoryNames.clear()
                     categoryNames.addAll(ChannelFilter.categories(allChannels))
                     if (!startupApplied) {
                         startupApplied = true
-                        val startupMode = Prefs.getStartupMode(this)
+                        val startupMode = Prefs.getStartupMode(this@MainActivity)
                         when {
                             "last" == startupMode -> pendingAutoLastChannel = true
                             "channel" == startupMode -> pendingAutoStartupChannel = true
-                            !"all".equals(startupMode) && Favorites.get(this).isNotEmpty() ->
+                            !"all".equals(startupMode) && Favorites.get(this@MainActivity).isNotEmpty() ->
                                 selectedCategory = ChannelFilter.CATEGORY_FAVORITES
                         }
                     }
@@ -277,17 +282,14 @@ class MainActivity : Activity() {
                     } else if (pendingAutoStartupChannel) {
                         pendingAutoStartupChannel = false
                         openStartupChannel()
-                    } else if (Prefs.getFamilyMode(this) && Prefs.getFamilyAutoplay(this)) {
+                    } else if (Prefs.getFamilyMode(this@MainActivity) && Prefs.getFamilyAutoplay(this@MainActivity)) {
                         openLastChannel()
                     }
-                }
             } catch (e: Exception) {
                 loading = false
-                Handler(Looper.getMainLooper()).post {
-                    setStatus("Error loading channels: ${e.message}")
-                }
+                setStatus("Error loading channels: ${e.message}")
             }
-        }.start()
+        }
     }
 
     private fun loadEPG() {
@@ -572,14 +574,14 @@ class MainActivity : Activity() {
         val now = System.currentTimeMillis()
         if (now - lastCheck < 6L * 3600L * 1000L) return
         Prefs.setLastUpdateCheck(this, now)
-        Thread {
-            try {
-                val release = UpdateChecker.fetchLatestBlocking()
-                if (release != null && UpdateChecker.isNewerVersion(release.versionName)) {
-                    runOnUiThread { UpdateChecker.showUpdateDialog(this, release) }
-                }
-            } catch (_: Exception) {}
-        }.start()
+        lifecycleScope.launch {
+            val release = withContext(Dispatchers.IO) {
+                try { UpdateChecker.fetchLatestBlocking() } catch (_: Exception) { null }
+            }
+            if (release != null && UpdateChecker.isNewerVersion(release.versionName) && !isFinishing) {
+                UpdateChecker.showUpdateDialog(this@MainActivity, release)
+            }
+        }
     }
 
     /* ---------- Back button exit confirmation ---------- */

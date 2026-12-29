@@ -1,6 +1,6 @@
 package com.livetv.app
 
-import android.app.Activity
+import androidx.activity.ComponentActivity
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
@@ -23,9 +23,13 @@ import com.livetv.app.data.Prefs
 import com.livetv.app.model.Channel
 import com.livetv.app.ui.ChannelAdapter
 import com.livetv.app.util.ChannelActions
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 
-class SearchActivity : Activity() {
+class SearchActivity : ComponentActivity() {
     private lateinit var resultsGrid: GridView
     private lateinit var searchInput: EditText
     private lateinit var resultCountText: TextView
@@ -94,15 +98,13 @@ class SearchActivity : Activity() {
         resultsGrid.setOnItemClickListener { _, _, position, _ -> launchPlayer(position) }
 
         resultCountText.text = "Loading channels..."
-        Thread {
-            val channels = PlaylistStore.loadChannels(this)
-            Handler(Looper.getMainLooper()).post {
-                if (isFinishing) return@post
-                allChannels.clear()
-                allChannels.addAll(channels)
-                applySearch()
-            }
-        }.start()
+        lifecycleScope.launch {
+            val channels = withContext(Dispatchers.IO) { PlaylistStore.loadChannels(this@SearchActivity) }
+            if (isFinishing) return@launch
+            allChannels.clear()
+            allChannels.addAll(channels)
+            applySearch()
+        }
 
         searchInput.post { searchInput.requestFocus() }
     }

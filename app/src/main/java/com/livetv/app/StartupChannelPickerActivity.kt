@@ -1,6 +1,6 @@
 package com.livetv.app
 
-import android.app.Activity
+import androidx.activity.ComponentActivity
 import android.app.AlertDialog
 import android.content.pm.ActivityInfo
 import android.os.Bundle
@@ -18,8 +18,12 @@ import com.livetv.app.data.ChannelFilter
 import com.livetv.app.data.PlaylistStore
 import com.livetv.app.data.Prefs
 import com.livetv.app.model.Channel
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-class StartupChannelPickerActivity : Activity() {
+class StartupChannelPickerActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,15 +32,14 @@ class StartupChannelPickerActivity : Activity() {
         }
         setContentView(R.layout.activity_startup_channel_picker)
         
-        Thread {
-            val channels = PlaylistStore.loadChannels(this)
-            Handler(Looper.getMainLooper()).post {
-                if (isFinishing()) return@post
+        lifecycleScope.launch {
+            val channels = withContext(Dispatchers.IO) { PlaylistStore.loadChannels(this@StartupChannelPickerActivity) }
+                if (isFinishing()) return@launch
                 val panel = findViewById<LinearLayout>(R.id.pickerPanel)
                 val search = findViewById<EditText>(R.id.pickerSearch)
                 val list = findViewById<ListView>(R.id.pickerList)
                 val visible = mutableListOf<Channel>()
-                val adapter = ArrayAdapter<String>(this,
+                val adapter = ArrayAdapter<String>(this@StartupChannelPickerActivity,
                     android.R.layout.simple_list_item_1, mutableListOf())
                 list.adapter = adapter
                 
@@ -64,12 +67,11 @@ class StartupChannelPickerActivity : Activity() {
                 list.setOnItemClickListener { _, _, position, _ ->
                     if (position < 0 || position >= visible.size) return@setOnItemClickListener
                     val channel = visible[position]
-                    Prefs.setStartupChannel(this, channel.url, channel.name, channel.sourceId)
-                    Prefs.setStartupMode(this, "channel")
-                    Toast.makeText(this, "On app open: ${channel.name}", Toast.LENGTH_LONG).show()
+                    Prefs.setStartupChannel(this@StartupChannelPickerActivity, channel.url, channel.name, channel.sourceId)
+                    Prefs.setStartupMode(this@StartupChannelPickerActivity, "channel")
+                    Toast.makeText(this@StartupChannelPickerActivity, "On app open: ${channel.name}", Toast.LENGTH_LONG).show()
                     finish()
                 }
-            }
-        }.start()
+        }
     }
 }
