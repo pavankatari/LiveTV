@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.10.0 — 2026-12-29 (Full Kotlin migration)
+
+- Migrated entire codebase from Java to Kotlin (49 .kt files, 0 .java files)
+- Added Kotlin 1.9.24 + Kapt plugins; Room compiler via kapt
+- Null-safe code throughout (fewer NPE crashes on TV boxes)
+- All v3.9.10 features retained: Leanback, Room, WorkManager, Media3 Session, Family Mode, PIN lock, Auto Quality, Kids Mode, crash fixes
+
 ## 3.9.10 — 2026-12-28 (New libraries: Leanback TV UI, Room Database, WorkManager)
 
 - Added: AndroidX Leanback library - better TV-native UI rows and headers for seniors

@@ -1,5 +1,11 @@
 plugins {
     id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.kapt'
+}
+
+kotlin {
+    jvmToolchain(17)
 }
 
 android {
@@ -14,8 +20,8 @@ android {
         applicationId "com.livetv.app"
         minSdk 24
         targetSdk 34
-        versionCode 65
-        versionName "3.9.10"
+        versionCode 66
+        versionName "3.10.0"
     }
 
     signingConfigs {
@@ -72,7 +78,7 @@ dependencies {
 
     // Room Database - local data storage (playlists, favorites, history)
     implementation 'androidx.room:room-runtime:2.6.1'
-    annotationProcessor 'androidx.room:room-compiler:2.6.1'
+    kapt 'androidx.room:room-compiler:2.6.1'
 
     // WorkManager - background playlist/EPG refresh
     implementation 'androidx.work:work-runtime:2.9.0'
