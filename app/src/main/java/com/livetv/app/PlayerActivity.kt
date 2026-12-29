@@ -198,6 +198,8 @@ class PlayerActivity : Activity() {
     private val digitJumpRunnable = Runnable { jumpToDigitChannel() }
     private var statsVisible = false
     private var sleepDeadlineMs: Long = 0
+    private var bufferingStartTime = 0L
+    private val bufferingHealRunnable = Runnable { healBuffering() }
     private val sleepTimerRunnable = Runnable {
         player?.pause()
         val vlc = vlcPlayer
@@ -389,10 +391,18 @@ class PlayerActivity : Activity() {
                 if (!playlist.isEmpty() && index >= 0 && index < playlist.size) {
                     updateOverlayTexts(playlist[index])
                 }
-            } else if (type == MediaPlayer.Event.Buffering) {
+                            } else if (type == MediaPlayer.Event.Buffering) {
                 playbackStatusText.text = if (event.buffering >= 100f) "LIVE · READY" else "BUFFERING · VLC"
                 bufferingProgress.visibility = if (event.buffering >= 100f) View.GONE else View.VISIBLE
-            } else if (type == MediaPlayer.Event.Paused) {
+                if (event.buffering < 100f) {
+                    bufferingStartTime = System.currentTimeMillis()
+                    handler.removeCallbacks(bufferingHealRunnable)
+                    handler.postDelayed(bufferingHealRunnable, 5000L)
+                } else {
+                    handler.removeCallbacks(bufferingHealRunnable)
+                    bufferingStartTime = 0L
+                }
+            } else if (type == MediaPlayer.Event.Paused) {} else if (type == MediaPlayer.Event.Paused) {
                 pausedText.visibility = View.VISIBLE
                 syncPlayButton()
                 showOverlay()
@@ -1605,6 +1615,13 @@ class PlayerActivity : Activity() {
             if (!kinds.contains(kind)) kinds.add(kind)
         }
         return kinds
+    }
+
+    private fun healBuffering() {
+        if (isFinishing() || playlist.isEmpty() || index < 0 || index >= playlist.size) return
+        bufferingStartTime = 0L
+        Toast.makeText(this, "Stream buffering - switching to better source...", Toast.LENGTH_SHORT).show()
+        advanceSourceAttempt()
     }
 
     private fun advanceSourceAttempt(): Boolean {
