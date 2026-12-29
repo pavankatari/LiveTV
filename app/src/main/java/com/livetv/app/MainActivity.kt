@@ -61,6 +61,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var navGuide: Button
     private lateinit var navPlaylists: Button
     private lateinit var btnMovies: Button // Future: Movies button
+    private lateinit var btnRandomChannel: Button // Random channel button
 
     // Data
     private val allChannels = mutableListOf<Channel>()
@@ -136,6 +137,7 @@ class MainActivity : ComponentActivity() {
         navGuide = findViewById(R.id.navGuide)
         navPlaylists = findViewById(R.id.navPlaylists)
         btnMovies = findViewById(R.id.btnMovies)
+        btnRandomChannel = findViewById(R.id.btnRandomChannel)
     }
 
     /* ---------- Button setup ---------- */
@@ -151,6 +153,7 @@ class MainActivity : ComponentActivity() {
         navGuide.setOnClickListener { startActivity(Intent(this, GuideActivity::class.java)) }
         navPlaylists.setOnClickListener { openPlaylists() }
         btnMovies.setOnClickListener { openMovies() }
+        btnRandomChannel.setOnClickListener { playRandomChannel() }
         btnPreviewWatch.setOnClickListener { playPreviewChannel() }
     }
 
@@ -490,6 +493,16 @@ class MainActivity : ComponentActivity() {
             }
         }
         Toast.makeText(this, "Startup channel playlist lo ledu", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun playRandomChannel() {
+        if (filteredChannels.isEmpty()) {
+            Toast.makeText(this, "No channels available", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val randomIndex = (Math.random() * filteredChannels.size).toInt()
+        startPlayer(randomIndex)
+        Toast.makeText(this, "Playing random channel", Toast.LENGTH_SHORT).show()
     }
 
     /* ---------- Favorites ---------- */
